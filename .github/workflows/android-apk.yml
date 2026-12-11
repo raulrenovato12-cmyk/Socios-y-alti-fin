@@ -26,6 +26,12 @@ jobs:
         run: |
           test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing Actions variable VITE_SUPABASE_URL"; exit 1; }
           test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing Actions variable VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          case "$VITE_SUPABASE_PUBLISHABLE_KEY" in
+            *"La clave Publishable"*|*"tu proyecto Supabase"*|*"REPLACE_ME"*)
+              echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY still contains a placeholder. Set the real Supabase publishable key in GitHub Actions variables or secrets."
+              exit 1
+              ;;
+          esac
 
       - name: Extract project archive
         run: |
@@ -49,6 +55,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install dependencies
         working-directory: ${{ env.PROJECT_DIR }}
