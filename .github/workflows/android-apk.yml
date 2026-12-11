@@ -49,6 +49,15 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Project directory: $PROJECT_DIR"
 
+      - name: Inspect role definitions for type correction
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          echo "===== Perfil.tsx ====="
+          sed -n '1,110p' src/pages/Perfil.tsx
+          echo "===== Role declarations and usages ====="
+          grep -RInE 'type Rol|enum Rol|Rol[[:space:]]*=|Asesor|ASESOR|asesor' src --include='*.ts' --include='*.tsx' | head -100 || true
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
