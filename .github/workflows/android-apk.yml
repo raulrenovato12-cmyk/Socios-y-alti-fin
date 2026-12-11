@@ -49,14 +49,24 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Project directory: $PROJECT_DIR"
 
-      - name: Inspect role definitions for type correction
+      - name: Correct role comparison
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
         run: |
-          echo "===== Perfil.tsx ====="
-          sed -n '1,110p' src/pages/Perfil.tsx
-          echo "===== Role declarations and usages ====="
-          grep -RInE 'type Rol|enum Rol|Rol[[:space:]]*=|Asesor|ASESOR|asesor' src --include='*.ts' --include='*.tsx' | head -100 || true
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("src/pages/Perfil.tsx")
+          source = path.read_text()
+          old = "usuario?.rol === 'Asesor'"
+          new = "usuario?.rol === 'asesor'"
+          if old in source:
+              path.write_text(source.replace(old, new))
+              print("Corrected role literal to match Rol union type.")
+          elif new in source:
+              print("Role comparison already corrected.")
+          else:
+              raise SystemExit("Expected role comparison not found; refusing an unsafe edit.")
+          PY
 
       - name: Set up Node
         uses: actions/setup-node@v4
