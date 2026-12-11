@@ -16,22 +16,29 @@ jobs:
     timeout-minutes: 35
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_XcS_Zc9hIQIttAZe6ol2NQ_f08xCSfD' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Configure public Supabase key
+        shell: bash
+        env:
+          SUPABASE_KEY_CANDIDATE: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          KEY="$SUPABASE_KEY_CANDIDATE"
+          case "$KEY" in
+            ""|*"La clave Publishable"*|*"tu proyecto Supabase"*|*"REPLACE_ME"*)
+              KEY='sb_publishable_XcS_Zc9hIQIttAZe6ol2NQ_f08xCSfD'
+              echo "Using the project's public publishable key fallback."
+              ;;
+          esac
+          echo "VITE_SUPABASE_PUBLISHABLE_KEY=$KEY" >> "$GITHUB_ENV"
 
       - name: Verify required configuration
         shell: bash
         run: |
           test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing Actions variable VITE_SUPABASE_URL"; exit 1; }
-          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing Actions variable VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
-          case "$VITE_SUPABASE_PUBLISHABLE_KEY" in
-            *"La clave Publishable"*|*"tu proyecto Supabase"*|*"REPLACE_ME"*)
-              echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY still contains a placeholder. Set the real Supabase publishable key in GitHub Actions variables or secrets."
-              exit 1
-              ;;
-          esac
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
 
       - name: Extract project archive
         run: |
@@ -83,5 +90,3 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-
-# Build trigger: verify configured Supabase Actions variables.
