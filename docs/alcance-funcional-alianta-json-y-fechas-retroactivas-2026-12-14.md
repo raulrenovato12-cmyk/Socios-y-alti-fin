@@ -125,11 +125,32 @@ Aplicar a alta/expediente de cliente, aprobación, desembolso, crédito, renovac
 - Filtros por cartera, periodo efectivo, fecha de captura, asesor, sucursal y estado.
 - Totales conciliables y detalle navegable. Los archivos de respaldo completos siguen siendo exclusivamente JSON.
 
-## 5. Roles
-- Gerencia: acceso total, administración, configuración, autorización, comparación de carteras y excepciones.
-- Contraloría: revisión, auditoría, conciliación, reportes, observaciones y control; no debe poder borrar o alterar evidencia.
-- Asesor: clientes, expedientes, créditos y cobranza asignados; caja y operaciones dentro de límites, sucursal y cartera autorizadas.
-- La autorización de acciones debe validarse en servidor/RLS y registrar al usuario real, incluso cuando Gerencia ejecute una operación normalmente realizada por otro rol.
+## 5. Roles y jerarquía de acceso (regla obligatoria)
+
+### Gerencia — acceso total al 100%
+- Gerencia tiene acceso completo a toda la aplicación, todas las carteras y toda la información: ALIANTA Nueva y Socios Más, sin excepciones funcionales por módulo.
+- Puede consultar, crear, cargar, importar, exportar, editar, autorizar, configurar, corregir mediante flujos auditados y administrar toda la información y los catálogos.
+- Puede ejecutar todas las funciones disponibles para Contraloría y Asesores, además de las funciones exclusivas de Gerencia.
+- Puede consultar y modificar registros de cualquier asesor, sucursal, zona, equipo y cartera, así como administrar usuarios, roles, permisos, parámetros y respaldos.
+- La interfaz de Gerencia debe mostrar todos los módulos y acciones autorizadas; no debe ocultar funciones por haber sido diseñadas originalmente para Contraloría o Asesores.
+- El acceso total no elimina la trazabilidad: cada acción debe conservar como actor al usuario real de Gerencia, con su rol, fecha, motivo cuando corresponda y valores antes/después. No se permite suplantar al asesor o contralor.
+- Las protecciones de integridad financiera y la bitácora inmutable se mantienen: Gerencia puede corregir mediante reversas/ajustes autorizados, pero no borrar evidencia ni reescribir silenciosamente operaciones cerradas.
+
+### Contraloría — acceso limitado de control
+- Acceso de lectura y revisión a la información necesaria para auditoría, conciliación, control y reportes, conforme a las carteras y alcances asignados.
+- Puede registrar observaciones, hallazgos y revisiones; las modificaciones financieras requieren flujo de autorización y no puede borrar o alterar evidencia.
+- No tiene administración total de usuarios, permisos, parámetros, carteras ni restauraciones globales, salvo autorización explícita de Gerencia para una acción concreta.
+
+### Asesor — acceso operativo limitado
+- Acceso únicamente a clientes, expedientes, créditos, cobranza y operaciones asignadas.
+- Caja y movimientos dentro de límites, sucursal, cartera y permisos asignados.
+- No puede consultar carteras completas, información global de otros asesores, auditoría general, nómina global, administración ni parámetros sensibles.
+
+### Aplicación técnica obligatoria
+- La jerarquía se aplica tanto en interfaz como en servidor/RLS y funciones RPC/Edge; ocultar botones no es control de seguridad.
+- Las políticas deben permitir a Gerencia acceso total de lectura y escritura sobre todas las entidades de negocio, sin concederle capacidad de desactivar controles de integridad o eliminar la bitácora.
+- Contraloría y Asesores permanecen restringidos aunque intenten llamar directamente a la API.
+- Cada acción registra el usuario autenticado real y su rol vigente. Si Gerencia realiza una operación propia de otro rol, el actor auditado sigue siendo Gerencia.
 
 ## 6. Criterios mínimos de aceptación
 1. Socios Más y ALIANTA Nueva permanecen aisladas en consultas, escrituras, KPIs, reportes, caja y respaldos.
@@ -138,14 +159,15 @@ Aplicar a alta/expediente de cliente, aprobación, desembolso, crédito, renovac
 4. Un desembolso retroactivo conserva fecha efectiva y timestamp real de captura; su calendario usa la fecha efectiva.
 5. Correcciones a periodos cerrados generan autorización, motivo, reversa/ajuste y auditoría.
 6. Los KPIs concilian con los registros fuente y muestran periodo, cartera y fórmula.
-7. RLS/API impiden que un asesor lea o modifique datos fuera de su asignación.
-8. Las operaciones financieras dejan evidencia no eliminable mediante la interfaz.
-9. Se prueban Android, iPhone y web; un APK solo se publica después de compilar, instalar y probar acceso, sincronización, caja, crédito, cobranza, respaldos y auditoría.
-10. La verificación biométrica no almacena plantillas crudas y no se habilita en producción hasta validar dispositivo, consentimiento y protección de datos.
+7. Gerencia puede acceder, consultar y modificar todas las entidades y módulos de ambas carteras, incluidas las funciones de Contraloría y Asesores; verificado desde la interfaz y con pruebas directas a la API/RLS.
+8. Contraloría no puede ejecutar funciones administrativas o modificaciones fuera de su alcance; Asesor no puede leer o modificar datos fuera de su asignación.
+9. Las operaciones financieras dejan evidencia no eliminable mediante la interfaz.
+10. Se prueban Android, iPhone y web; un APK solo se publica después de compilar, instalar y probar acceso, sincronización, caja, crédito, cobranza, respaldos y auditoría.
+11. La verificación biométrica no almacena plantillas crudas y no se habilita en producción hasta validar dispositivo, consentimiento y protección de datos.
 
 ## 7. Estado técnico conocido y límite de esta actualización
-- La rama de trabajo contiene documentación funcional, no una implementación completa de estos módulos.
-- La raíz del repositorio inspeccionada contiene README y un ZIP Android; no contiene el proyecto fuente React/TypeScript/Capacitor necesario para modificar pantallas, lógica, compilar y firmar un APK nuevo.
-- Por ese motivo, no se puede afirmar que el APK haya sido actualizado ni generar honestamente un APK funcional a partir del material disponible.
-- El APK de pruebas existente y la rama principal deben permanecer intactos. La implementación debe realizarse en esta rama cuando se incorpore el código fuente completo y sus instrucciones de compilación.
+- El ZIP `ALIANTA-Financiera-Android.zip` sí contiene código fuente React/TypeScript/Vite/Capacitor, páginas, contexto de autenticación, migraciones Supabase y documentación. Se extrajo en una rama de trabajo aislada para revisión.
+- La inspección inicial del código muestra que la navegación actual de Gerencia no expone todavía todos los módulos que sí existen para Asesores y Contraloría; por tanto, el acceso total de Gerencia está definido como requisito, pero no se considera verificado en la versión actual.
+- También deben comprobarse y alinearse las autorizaciones de backend/RLS con esta jerarquía; la visibilidad de la interfaz por sí sola no demuestra acceso real.
+- La raíz del repositorio tiene un ZIP Android como fuente principal; los cambios de código se deben hacer en la rama de trabajo, sin alterar main ni el APK que el usuario está probando.
 - No se ha importado el respaldo histórico ni se han alterado datos operativos de Supabase como parte de esta actualización.
