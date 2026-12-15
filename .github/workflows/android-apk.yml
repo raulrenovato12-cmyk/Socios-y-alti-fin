@@ -1,3 +1,4 @@
+# Build validation for the isolated ALIANTA review branch. Main and the currently tested APK remain untouched.
 name: ALIANTA Android APK
 
 on:
