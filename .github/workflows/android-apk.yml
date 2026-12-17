@@ -71,7 +71,7 @@ jobs:
           layout = Path("src/components/Layout.tsx")
           ui = layout.read_text()
           start = ui.index("const navGerencia = [")
-          end = ui.index("\n\nconst navContraloria = [", start)
+          end = ui.index("const navContraloria = [", start)
           gerencia = """const navGerencia = [
             { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
             { to: '/clientes', icon: Users, label: 'Clientes' },
@@ -85,7 +85,7 @@ jobs:
             { to: '/respaldo', icon: Shield, label: 'Respaldos' },
             { to: '/nomina', icon: User, label: 'Nómina' },
           ]"""
-          ui = ui[:start] + gerencia + ui[end:]
+          ui = ui[:start] + gerencia + "\n\n" + ui[end:]
           old_nav = '<div className="flex items-center justify-around h-16">'
           new_nav = '<div className="flex items-center justify-start gap-1 h-16 overflow-x-auto px-2">'
           if old_nav in ui:
