@@ -71,7 +71,7 @@ jobs:
           layout = Path("src/components/Layout.tsx")
           ui = layout.read_text()
           start = ui.index("const navGerencia = [")
-          end = ui.index("\\n\\nconst navContraloria = [", start)
+          end = ui.index("\n\nconst navContraloria = [", start)
           gerencia = """const navGerencia = [
             { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
             { to: '/clientes', icon: Users, label: 'Clientes' },
