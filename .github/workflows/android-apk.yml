@@ -67,6 +67,33 @@ jobs:
               print("Role comparison already corrected.")
           else:
               raise SystemExit("Expected role comparison not found; refusing an unsafe edit.")
+
+          layout = Path("src/components/Layout.tsx")
+          ui = layout.read_text()
+          start = ui.index("const navGerencia = [")
+          end = ui.index("\\n\\nconst navContraloria = [", start)
+          gerencia = """const navGerencia = [
+            { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+            { to: '/clientes', icon: Users, label: 'Clientes' },
+            { to: '/cotizador', icon: Calculator, label: 'Cotizar' },
+            { to: '/cobranza', icon: Banknote, label: 'Cobranza' },
+            { to: '/cierre', icon: ClipboardCheck, label: 'Cierre' },
+            { to: '/solicitud', icon: FilePlus, label: 'Solicitud' },
+            { to: '/autorizaciones', icon: ClipboardCheck, label: 'Autorizar' },
+            { to: '/gastos', icon: Calculator, label: 'Gastos' },
+            { to: '/auditoria', icon: Shield, label: 'Auditoría' },
+            { to: '/respaldo', icon: Shield, label: 'Respaldos' },
+            { to: '/nomina', icon: User, label: 'Nómina' },
+          ]"""
+          ui = ui[:start] + gerencia + ui[end:]
+          old_nav = '<div className="flex items-center justify-around h-16">'
+          new_nav = '<div className="flex items-center justify-start gap-1 h-16 overflow-x-auto px-2">'
+          if old_nav in ui:
+              ui = ui.replace(old_nav, new_nav)
+          ui = ui.replace("'flex flex-col items-center justify-center gap-0.5 w-16 py-1 transition',",
+                          "'flex shrink-0 flex-col items-center justify-center gap-0.5 min-w-16 px-1 py-1 transition',")
+          layout.write_text(ui)
+          print("Expanded Gerencia navigation to include every existing operational module.")
           PY
 
       - name: Set up Node
