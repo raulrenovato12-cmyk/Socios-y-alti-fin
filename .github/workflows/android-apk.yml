@@ -1,4 +1,5 @@
-# Build validation for the isolated ALIANTA review branch. Main and the currently tested APK remain untouched.
+# Build a separately installable, release-signed ALIANTA test APK.
+# This workflow only changes the isolated work branch; main and the installed app remain untouched.
 name: ALIANTA Android APK
 
 on:
@@ -50,7 +51,7 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Project directory: $PROJECT_DIR"
 
-      - name: Correct role comparison
+      - name: Correct role comparison and expand Gerencia navigation
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
         run: |
@@ -62,10 +63,7 @@ jobs:
           new = "usuario?.rol === 'asesor'"
           if old in source:
               path.write_text(source.replace(old, new))
-              print("Corrected role literal to match Rol union type.")
-          elif new in source:
-              print("Role comparison already corrected.")
-          else:
+          elif new not in source:
               raise SystemExit("Expected role comparison not found; refusing an unsafe edit.")
 
           layout = Path("src/components/Layout.tsx")
@@ -86,14 +84,16 @@ jobs:
             { to: '/nomina', icon: User, label: 'Nómina' },
           ]"""
           ui = ui[:start] + gerencia + "\n\n" + ui[end:]
-          old_nav = '<div className="flex items-center justify-around h-16">'
-          new_nav = '<div className="flex items-center justify-start gap-1 h-16 overflow-x-auto px-2">'
-          if old_nav in ui:
-              ui = ui.replace(old_nav, new_nav)
-          ui = ui.replace("'flex flex-col items-center justify-center gap-0.5 w-16 py-1 transition',",
-                          "'flex shrink-0 flex-col items-center justify-center gap-0.5 min-w-16 px-1 py-1 transition',")
+          ui = ui.replace(
+              '<div className="flex items-center justify-around h-16">',
+              '<div className="flex items-center justify-start gap-1 h-16 overflow-x-auto px-2">'
+          )
+          ui = ui.replace(
+              "'flex flex-col items-center justify-center gap-0.5 w-16 py-1 transition',",
+              "'flex shrink-0 flex-col items-center justify-center gap-0.5 min-w-16 px-1 py-1 transition',"
+          )
           layout.write_text(ui)
-          print("Expanded Gerencia navigation to include every existing operational module.")
+          print("Gerencia navigation prepared.")
           PY
 
       - name: Set up Node
@@ -120,20 +120,106 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: npm run build
 
-      - name: Prepare Android project
+      - name: Prepare Android project for side-by-side testing
         working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
         run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = [Path("capacitor.config.ts"), Path("capacitor.config.js"), Path("capacitor.config.json")]
+          config = next((p for p in candidates if p.exists()), None)
+          if config is None:
+              raise SystemExit("Capacitor config not found.")
+          source = config.read_text()
+          match = re.search(r"appId\\s*[:=]\\s*(['\"])([^'\"]+)\\1", source)
+          if not match:
+              raise SystemExit("Could not safely identify the Capacitor appId.")
+          old_id = match.group(2)
+          test_id = old_id if old_id.endswith(".test") else old_id + ".test"
+          source = source[:match.start(2)] + test_id + source[match.end(2):]
+          config.write_text(source)
+          print(f"Using isolated Android application ID: {test_id}")
+          PY
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
 
-      - name: Build debug APK
-        working-directory: ${{ env.PROJECT_DIR }}/android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Configure persistent release signing
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        env:
+          ALIANTA_KEYSTORE_BASE64: ${{ secrets.ALIANTA_KEYSTORE_BASE64 }}
+          ALIANTA_KEYSTORE_PASSWORD: ${{ secrets.ALIANTA_KEYSTORE_PASSWORD }}
+          ALIANTA_KEY_ALIAS: ${{ secrets.ALIANTA_KEY_ALIAS }}
+          ALIANTA_KEY_PASSWORD: ${{ secrets.ALIANTA_KEY_PASSWORD }}
+        run: |
+          test -n "$ALIANTA_KEYSTORE_BASE64" || { echo "::error::Missing ALIANTA_KEYSTORE_BASE64 repository secret"; exit 1; }
+          test -n "$ALIANTA_KEYSTORE_PASSWORD" || { echo "::error::Missing ALIANTA_KEYSTORE_PASSWORD repository secret"; exit 1; }
+          test -n "$ALIANTA_KEY_ALIAS" || { echo "::error::Missing ALIANTA_KEY_ALIAS repository secret"; exit 1; }
+          test -n "$ALIANTA_KEY_PASSWORD" || { echo "::error::Missing ALIANTA_KEY_PASSWORD repository secret"; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/alianta-release.jks"
+          printf '%s' "$ALIANTA_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "ALIANTA_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path("android/app/build.gradle")
+          if not gradle.exists():
+              raise SystemExit("Expected Android Groovy build.gradle not found.")
+          source = gradle.read_text()
+          if "signingConfigs {" in source and "signingConfigs.release" in source:
+              print("Release signing config already exists.")
+          else:
+              android = re.search(r"android\\s*\\{", source)
+              if not android:
+                  raise SystemExit("Could not find android { block.")
+              block = '''
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ALIANTA_KEYSTORE_FILE"))
+                      storePassword System.getenv("ALIANTA_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ALIANTA_KEY_ALIAS")
+                      keyPassword System.getenv("ALIANTA_KEY_PASSWORD")
+                  }
+              }
+              '''
+              source = source[:android.end()] + "\n" + block + source[android.end():]
+          if re.search(r"buildTypes\\s*\\{", source):
+              source, count = re.subn(
+                  r"(buildTypes\\s*\\{\\s*release\\s*\\{)",
+                  r"\\1\n            signingConfig signingConfigs.release",
+                  source,
+                  count=1
+              )
+              if count != 1:
+                  raise SystemExit("Could not safely attach signing config to release build type.")
+          else:
+              source = source.replace(
+                  "android {",
+                  "android {\n    buildTypes { release { signingConfig signingConfigs.release } }",
+                  1
+              )
+          gradle.write_text(source)
+          print("Persistent release signing configured without storing the key in the repository.")
+          PY
 
-      - name: Upload APK
+      - name: Build signed release APK
+        working-directory: ${{ env.PROJECT_DIR }}/android
+        run: chmod +x gradlew && ./gradlew assembleRelease
+
+      - name: Verify APK signature
+        working-directory: ${{ env.PROJECT_DIR }}/android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          apksigner verify --verbose "$APK"
+          sha256sum "$APK"
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIANTA-Financiera-debug-apk
-          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          name: ALIANTA-Financiera-release-test-apk
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
