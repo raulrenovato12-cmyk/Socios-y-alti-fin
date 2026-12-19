@@ -166,7 +166,7 @@ jobs:
         env:
           ALIANTA_KEYSTORE_BASE64: ${{ secrets.ALIANTA_KEYSTORE_BASE64 }}
           ALIANTA_KEYSTORE_PASSWORD: ${{ secrets.ALIANTA_KEYSTORE_PASSWORD }}
-          ALIANTA_KEY_ALIAS: ${{ secrets.ALIANTA_KEY_ALIAS }}
+          ALIANTA_KEY_ALIAS: alianta-release
           ALIANTA_KEY_PASSWORD: ${{ secrets.ALIANTA_KEY_PASSWORD }}
         run: |
           test -n "$ALIANTA_KEYSTORE_BASE64" || { echo "::error::Missing ALIANTA_KEYSTORE_BASE64 repository secret"; exit 1; }
