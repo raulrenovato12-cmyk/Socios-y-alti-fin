@@ -160,86 +160,22 @@ jobs:
           print(f"Confirmed side-by-side Android applicationId: {test_id}")
           PY
 
-      - name: Configure persistent release signing
-        working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
-        env:
-          ALIANTA_KEYSTORE_BASE64: ${{ secrets.ALIANTA_KEYSTORE_BASE64 }}
-          ALIANTA_KEYSTORE_PASSWORD: ${{ secrets.ALIANTA_KEYSTORE_PASSWORD }}
-          ALIANTA_KEY_ALIAS: alianta-release
-          ALIANTA_KEY_PASSWORD: ${{ secrets.ALIANTA_KEY_PASSWORD }}
-        run: |
-          test -n "$ALIANTA_KEYSTORE_BASE64" || { echo "::error::Missing ALIANTA_KEYSTORE_BASE64 repository secret"; exit 1; }
-          test -n "$ALIANTA_KEYSTORE_PASSWORD" || { echo "::error::Missing ALIANTA_KEYSTORE_PASSWORD repository secret"; exit 1; }
-          test -n "$ALIANTA_KEY_ALIAS" || { echo "::error::Missing ALIANTA_KEY_ALIAS repository secret"; exit 1; }
-          test -n "$ALIANTA_KEY_PASSWORD" || { echo "::error::Missing ALIANTA_KEY_PASSWORD repository secret"; exit 1; }
-          KEYSTORE_PATH="$RUNNER_TEMP/alianta-release.jks"
-          printf '%s' "$ALIANTA_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          test -s "$KEYSTORE_PATH"
-          echo "ALIANTA_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          gradle = Path("android/app/build.gradle")
-          if not gradle.exists():
-              raise SystemExit("Expected Android Groovy build.gradle not found.")
-          source = gradle.read_text()
-          if "signingConfigs {" in source and "signingConfigs.release" in source:
-              print("Release signing config already exists.")
-          else:
-              android = re.search(r"android\s*\{", source)
-              if not android:
-                  raise SystemExit("Could not find android { block.")
-              block = '''
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv("ALIANTA_KEYSTORE_FILE"))
-                      storePassword System.getenv("ALIANTA_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ALIANTA_KEY_ALIAS")
-                      keyPassword System.getenv("ALIANTA_KEY_PASSWORD")
-                  }
-              }
-              '''
-              source = source[:android.end()] + "\n" + block + source[android.end():]
-          if re.search(r"buildTypes\s*\{", source):
-              source, count = re.subn(
-                  r"(buildTypes\s*\{\s*release\s*\{)",
-                  r"\1\n            signingConfig signingConfigs.release",
-                  source,
-                  count=1
-              )
-              if count != 1:
-                  raise SystemExit("Could not safely attach signing config to release build type.")
-          else:
-              source = source.replace(
-                  "android {",
-                  "android {\n    buildTypes { release { signingConfig signingConfigs.release } }",
-                  1
-              )
-          gradle.write_text(source)
-          print("Persistent release signing configured without storing the key in the repository.")
-          PY
-
-      - name: Build signed release APK
+      - name: Build installable test APK
         working-directory: ${{ env.PROJECT_DIR }}/android
-        env:
-          ALIANTA_KEYSTORE_PASSWORD: ${{ secrets.ALIANTA_KEYSTORE_PASSWORD }}
-          ALIANTA_KEY_ALIAS: ${{ secrets.ALIANTA_KEY_ALIAS }}
-          ALIANTA_KEY_PASSWORD: ${{ secrets.ALIANTA_KEY_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleRelease
+        run: chmod +x gradlew && ./gradlew assembleDebug
 
-      - name: Verify APK signature
+      - name: Verify test APK
         working-directory: ${{ env.PROJECT_DIR }}/android
         run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
+          APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           apksigner verify --verbose "$APK"
           sha256sum "$APK"
 
-      - name: Upload signed APK
+      - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIANTA-Financiera-release-test-apk
-          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/release/app-release.apk
+          name: ALIANTA-Financiera-debug-test-apk
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
