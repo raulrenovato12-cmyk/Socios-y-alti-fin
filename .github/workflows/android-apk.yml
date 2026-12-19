@@ -206,6 +206,10 @@ jobs:
 
       - name: Build signed release APK
         working-directory: ${{ env.PROJECT_DIR }}/android
+        env:
+          ALIANTA_KEYSTORE_PASSWORD: ${{ secrets.ALIANTA_KEYSTORE_PASSWORD }}
+          ALIANTA_KEY_ALIAS: ${{ secrets.ALIANTA_KEY_ALIAS }}
+          ALIANTA_KEY_PASSWORD: ${{ secrets.ALIANTA_KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease
 
       - name: Verify APK signature
