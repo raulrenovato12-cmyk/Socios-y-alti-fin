@@ -1,4 +1,4 @@
-# Build a separately installable, release-signed ALIANTA test APK.
+# Build a separately installable, debug-signed ALIANTA test APK.
 # This workflow only changes the isolated work branch; main and the installed app remain untouched.
 name: ALIANTA Android APK
 
@@ -132,7 +132,7 @@ jobs:
           if config is None:
               raise SystemExit("Capacitor config not found.")
           source = config.read_text()
-          match = re.search(r"appId\s*[:=]\s*(['\"])([^'\"]+)\1", source)
+          match = re.search(r"appId\\s*[:=]\\s*(['\\"])([^'\\"]+)\\1", source)
           if not match:
               raise SystemExit("Could not safely identify the Capacitor appId.")
           old_id = match.group(2)
@@ -150,7 +150,7 @@ jobs:
           if not gradle.exists():
               raise SystemExit("Android app Gradle file not found.")
           source = gradle.read_text()
-          match = re.search(r"""applicationId\s*(?:=\s*)?["']([^"']+)["']""", source)
+          match = re.search(r"""applicationId\\s*(?:=\\s*)?["']([^"']+)["']""", source)
           if not match:
               raise SystemExit("Could not safely identify Android applicationId.")
           old_id = match.group(1)
@@ -166,10 +166,13 @@ jobs:
 
       - name: Verify test APK
         working-directory: ${{ env.PROJECT_DIR }}/android
+        shell: bash
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          apksigner verify --verbose "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER" && test -x "$APKSIGNER" || { echo "::error::Android apksigner was not found in build-tools"; exit 1; }
+          "$APKSIGNER" verify --verbose "$APK"
           sha256sum "$APK"
 
       - name: Upload test APK
