@@ -132,7 +132,7 @@ jobs:
           if config is None:
               raise SystemExit("Capacitor config not found.")
           source = config.read_text()
-          match = re.search(r"appId\\s*[:=]\\s*(['\\"])([^'\\"]+)\\1", source)
+          match = re.search(r"appId\s*[:=]\s*(['\"])([^'\"]+)\1", source)
           if not match:
               raise SystemExit("Could not safely identify the Capacitor appId.")
           old_id = match.group(2)
@@ -150,7 +150,7 @@ jobs:
           if not gradle.exists():
               raise SystemExit("Android app Gradle file not found.")
           source = gradle.read_text()
-          match = re.search(r"""applicationId\\s*(?:=\\s*)?["']([^"']+)["']""", source)
+          match = re.search(r"""applicationId\s*(?:=\s*)?["']([^"']+)["']""", source)
           if not match:
               raise SystemExit("Could not safely identify Android applicationId.")
           old_id = match.group(1)
