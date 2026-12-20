@@ -35,12 +35,27 @@ jobs:
               ;;
           esac
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=$KEY" >> "$GITHUB_ENV"
+          # Compatibility aliases for app versions still using the legacy variable name.
+          echo "VITE_SUPABASE_ANON_KEY=$KEY" >> "$GITHUB_ENV"
+          echo "VITE_SUPABASE_KEY=$KEY" >> "$GITHUB_ENV"
 
       - name: Verify required configuration
         shell: bash
         run: |
           test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing Actions variable VITE_SUPABASE_URL"; exit 1; }
           test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+
+      - name: Verify Supabase connectivity
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ env.VITE_SUPABASE_URL }}
+          SUPABASE_PUBLIC_KEY: ${{ env.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test "$SUPABASE_URL" = "https://fonudfvgjradllptlseg.supabase.co" || { echo "::error::Unexpected Supabase project URL"; exit 1; }
+          CODE="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" --header "apikey: $SUPABASE_PUBLIC_KEY" "$SUPABASE_URL/rest/v1/")"
+          test "$CODE" = "200" || { echo "::error::Supabase REST endpoint check failed (HTTP $CODE)"; exit 1; }
+          echo "Supabase REST endpoint reachable (HTTP $CODE)."
+
 
       - name: Extract project archive
         run: |
@@ -50,6 +65,16 @@ jobs:
           test -n "$PROJECT_DIR" || { echo "::error::package.json not found in project ZIP"; exit 1; }
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Project directory: $PROJECT_DIR"
+
+      - name: Inspect Supabase client configuration
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          echo "Supabase environment variable names referenced by the app:"
+          grep -RhoE 'VITE_SUPABASE_[A-Z0-9_]+' src .env .env.example 2>/dev/null | sort -u || true
+          echo "Supabase client initialization locations:"
+          grep -RnlE 'createClient|createClientComponentClient' src 2>/dev/null | head -20 || true
+
 
       - name: Correct role comparison and expand Gerencia navigation
         working-directory: ${{ env.PROJECT_DIR }}
