@@ -121,6 +121,14 @@ jobs:
           print("Gerencia navigation prepared.")
           PY
 
+      - name: Preserve extracted app source for controlled review
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALIANTA-source-extracted-review
+          path: ${{ env.PROJECT_DIR }}/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
