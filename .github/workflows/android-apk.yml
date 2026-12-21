@@ -30,7 +30,7 @@ jobs:
           KEY="$SUPABASE_KEY_CANDIDATE"
           case "$KEY" in
             ""|*"La clave Publishable"*|*"tu proyecto Supabase"*|*"REPLACE_ME"*)
-              KEY='sb_publishable_XcS_Zc9hIQIttAZe6ol2NQ_f08xCSfD'
+              KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZvbnVkZnZnanJhZGxscHRsc2VnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTYwMDksImV4cCI6MjExMjQzMjAwOX0.yGZ9dl13DJZN2405V4B3b6yWL3hy-EF0aTychpQ_8ko'
               echo "Using the project's public publishable key fallback."
               ;;
           esac
