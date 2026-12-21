@@ -1,4 +1,4 @@
-name: Inspect ALIANTA source archive
+name: Inspect ALIANTA source archive (controlled review)
 
 on:
   push:
