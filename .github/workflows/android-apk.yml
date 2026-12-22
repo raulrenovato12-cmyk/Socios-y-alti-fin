@@ -114,8 +114,9 @@ jobs:
             { to: '/auditoria', icon: Shield, label: 'Auditoría' },
             { to: '/respaldo', icon: Shield, label: 'Respaldos' },
             { to: '/nomina', icon: User, label: 'Nómina' },
+            { to: '/tesoreria', icon: Banknote, label: 'Tesorería' },
           ]"""
-          ui = ui[:start] + gerencia + "\\n\\n" + ui[end:]
+          ui = ui[:start] + gerencia + "\n\n" + ui[end:]
           ui = ui.replace(
               '<div className="flex items-center justify-around h-16">',
               '<div className="flex items-center justify-start gap-1 h-16 overflow-x-auto px-2">'
