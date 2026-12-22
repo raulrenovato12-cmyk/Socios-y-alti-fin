@@ -1,22 +1,215 @@
 from pathlib import Path
-import base64
+import re
 
-project = next(Path('extracted').rglob('package.json')).parent
-component = """aW1wb3J0IHsgdXNlRWZmZWN0LCB1c2VNZW1vLCB1c2VTdGF0ZSB9IGZyb20gJ3JlYWN0JwppbXBvcnQgeyBBcnJvd0Rvd25MZWZ0LCBBcnJvd1VwUmlnaHQsIFJlZnJlc2hDdywgV2FsbGV0IH0gZnJvbSAnbHVjaWRlLXJlYWN0JwppbXBvcnQgeyBCYWRnZSwgQ2FyZCwgRW1wdHlTdGF0ZSwgU3Bpbm5lciB9IGZyb20gJy4uL2NvbXBvbmVudHMvdWknCmltcG9ydCB7IHVzZUF1dGggfSBmcm9tICcuLi9jb250ZXh0cy9BdXRoQ29udGV4dCcKaW1wb3J0IHsgc3VwYWJhc2UgfSBmcm9tICcuLi9saWIvc3VwYWJhc2UnCmltcG9ydCB7IGZvcm1hdE1vbmV5IH0gZnJvbSAnLi4vbGliL3V0aWxzJwoKdHlwZSBNb3ZlbWVudCA9IHsKICBpZDogc3RyaW5nCiAgcG9ydGZvbGlvX2lkOiBzdHJpbmcKICBtb3ZlbWVudF9kYXRlOiBzdHJpbmcKICBtb3ZlbWVudF90eXBlOiBzdHJpbmcKICBhbW91bnQ6IG51bWJlciB8IHN0cmluZwogIGNhdGVnb3J5OiBzdHJpbmcgfCBudWxsCiAgZGVzY3JpcHRpb246IHN0cmluZyB8IG51bGwKfQoKdHlwZSBDbG9zaW5nID0gewogIGlkOiBzdHJpbmcKICBwb3J0Zm9saW9faWQ6IHN0cmluZwogIGJ1c2luZXNzX2RhdGU6IHN0cmluZwogIGNvbGxlY3RlZF90b3RhbDogbnVtYmVyIHwgc3RyaW5nCiAgZGVwb3NpdF9hbW91bnQ6IG51bWJlciB8IHN0cmluZwogIHN0YXR1czogc3RyaW5nCn0KCmNvbnN0IHBvcnRmb2xpb05hbWVzOiBSZWNvcmQ8c3RyaW5nLCBzdHJpbmc+ID0gewogIGFsaWFudGFfbnVldmE6ICdBTElBTlRBIE51ZXZhJywKICBzb2Npb3NfbWFzOiAnU29jaW9zIE3DoXMnLAp9CgpleHBvcnQgZGVmYXVsdCBmdW5jdGlvbiBUZXNvcmVyaWEoKSB7CiAgY29uc3QgeyBjYXJ0ZXJhQWN0aXZhIH0gPSB1c2VBdXRoKCkKICBjb25zdCBbbW92ZW1lbnRzLCBzZXRNb3ZlbWVudHNdID0gdXNlU3RhdGU8TW92ZW1lbnRbXT4oW10pCiAgY29uc3QgW2Nsb3NpbmdzLCBzZXRDbG9zaW5nc10gPSB1c2VTdGF0ZTxDbG9zaW5nW10+KFtdKQogIGNvbnN0IFtsb2FkaW5nLCBzZXRMb2FkaW5nXSA9IHVzZVN0YXRlKHRydWUpCiAgY29uc3QgW2Vycm9yLCBzZXRFcnJvcl0gPSB1c2VTdGF0ZSgnJykKICBjb25zdCBbcmVmcmVzaEtleSwgc2V0UmVmcmVzaEtleV0gPSB1c2VTdGF0ZSgwKQoKICB1c2VFZmZlY3QoKCkgPT4gewogICAgbGV0IGFjdGl2ZSA9IHRydWUKICAgIGFzeW5jIGZ1bmN0aW9uIGxvYWQoKSB7CiAgICAgIHNldExvYWRpbmcodHJ1ZSkKICAgICAgc2V0RXJyb3IoJycpCiAgICAgIGxldCBtb3ZlbWVudFF1ZXJ5ID0gc3VwYWJhc2UuZnJvbSgnY2FzaF9tb3ZlbWVudHMnKQogICAgICAgIC5zZWxlY3QoJ2lkLHBvcnRmb2xpb19pZCxtb3ZlbWVudF9kYXRlLG1vdmVtZW50X3R5cGUsYW1vdW50LGNhdGVnb3J5LGRlc2NyaXB0aW9uJykKICAgICAgICAub3JkZXIoJ21vdmVtZW50X2RhdGUnLCB7IGFzY2VuZGluZzogZmFsc2UgfSkubGltaXQoMjUwKQogICAgICBsZXQgY2xvc2luZ1F1ZXJ5ID0gc3VwYWJhc2UuZnJvbSgnY2FzaF9jbG9zaW5ncycpCiAgICAgICAgLnNlbGVjdCgnaWQscG9ydGZvbGlvX2lkLGJ1c2luZXNzX2RhdGUsY29sbGVjdGVkX3RvdGFsLGRlcG9zaXRfYW1vdW50LHN0YXR1cycpCiAgICAgICAgLm9yZGVyKCdidXNpbmVzc19kYXRlJywgeyBhc2NlbmRpbmc6IGZhbHNlIH0pLmxpbWl0KDEwMCkKICAgICAgaWYgKGNhcnRlcmFBY3RpdmEgIT09ICdjb25zb2xpZGFkbycpIHsKICAgICAgICBtb3ZlbWVudFF1ZXJ5ID0gbW92ZW1lbnRRdWVyeS5lcSgncG9ydGZvbGlvX2lkJywgY2FydGVyYUFjdGl2YSkKICAgICAgICBjbG9zaW5nUXVlcnkgPSBjbG9zaW5nUXVlcnkuZXEoJ3BvcnRmb2xpb19pZCcsIGNhcnRlcmFBY3RpdmEpCiAgICAgIH0KICAgICAgY29uc3QgW21vdmVtZW50UmVzdWx0LCBjbG9zaW5nUmVzdWx0XSA9IGF3YWl0IFByb21pc2UuYWxsKFttb3ZlbWVudFF1ZXJ5LCBjbG9zaW5nUXVlcnldKQogICAgICBpZiAoIWFjdGl2ZSkgcmV0dXJuCiAgICAgIGlmIChtb3ZlbWVudFJlc3VsdC5lcnJvciB8fCBjbG9zaW5nUmVzdWx0LmVycm9yKSB7CiAgICAgICAgc2V0RXJyb3IobW92ZW1lbnRSZXN1bHQuZXJyb3I/Lm1lc3NhZ2UgfHwgY2xvc2luZ1Jlc3VsdC5lcnJvcj8ubWVzc2FnZSB8fCAnTm8gZnVlIHBvc2libGUgY29uc3VsdGFyIFRlc29yZXLDrWEuJykKICAgICAgfQogICAgICBzZXRNb3ZlbWVudHMoKG1vdmVtZW50UmVzdWx0LmRhdGEgPz8gW10pIGFzIE1vdmVtZW50W10pCiAgICAgIHNldENsb3NpbmdzKChjbG9zaW5nUmVzdWx0LmRhdGEgPz8gW10pIGFzIENsb3NpbmdbXSkKICAgICAgc2V0TG9hZGluZyhmYWxzZSkKICAgIH0KICAgIHZvaWQgbG9hZCgpCiAgICByZXR1cm4gKCkgPT4geyBhY3RpdmUgPSBmYWxzZSB9CiAgfSwgW2NhcnRlcmFBY3RpdmEsIHJlZnJlc2hLZXldKQoKICBjb25zdCB0b3RhbHMgPSB1c2VNZW1vKCgpID0+IG1vdmVtZW50cy5yZWR1Y2UoKGFjYywgcm93KSA9PiB7CiAgICBjb25zdCBhbW91bnQgPSBOdW1iZXIocm93LmFtb3VudCkgfHwgMAogICAgaWYgKHJvdy5tb3ZlbWVudF90eXBlID09PSAnaW5jb21lJykgYWNjLmluY29tZSArPSBhbW91bnQKICAgIGVsc2UgaWYgKHJvdy5tb3ZlbWVudF90eXBlID09PSAnZXhwZW5zZScpIGFjYy5leHBlbnNlICs9IGFtb3VudAogICAgcmV0dXJuIGFjYwogIH0sIHsgaW5jb21lOiAwLCBleHBlbnNlOiAwIH0pLCBbbW92ZW1lbnRzXSkKCiAgY29uc3QgcGVuZGluZ0Nsb3NpbmdzID0gY2xvc2luZ3MuZmlsdGVyKHJvdyA9PiByb3cuc3RhdHVzID09PSAncGVuZGluZycpLmxlbmd0aAoKICByZXR1cm4gKAogICAgPGRpdiBjbGFzc05hbWU9InB4LTQgcHktNSBzcGFjZS15LTQiPgogICAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBpdGVtcy1jZW50ZXIganVzdGlmeS1iZXR3ZWVuIGdhcC0zIj4KICAgICAgICA8ZGl2PgogICAgICAgICAgPGgxIGNsYXNzTmFtZT0idGV4dC14bCBmb250LWJvbGQgdGV4dC1bIzBCMUYzQV0iPlRlc29yZXLDrWE8L2gxPgogICAgICAgICAgPHAgY2xhc3NOYW1lPSJ0ZXh0LXhzIHRleHQtc2xhdGUtNTAwIj57Y2FydGVyYUFjdGl2YSA9PT0gJ2NvbnNvbGlkYWRvJyA/ICdWaXN0YSBjb25zb2xpZGFkYSDCtyBjYXJ0ZXJhcyBzZXBhcmFkYXMnIDogcG9ydGZvbGlvTmFtZXNbY2FydGVyYUFjdGl2YV19PC9wPgogICAgICAgIDwvZGl2PgogICAgICAgIDxidXR0b24gb25DbGljaz17KCkgPT4gc2V0UmVmcmVzaEtleSh2YWx1ZSA9PiB2YWx1ZSArIDEpfSBjbGFzc05hbWU9InJvdW5kZWQteGwgYm9yZGVyIGJvcmRlci1zbGF0ZS0yMDAgYmctd2hpdGUgcC0yIHRleHQtWyMwQjFGM0FdIiBhcmlhLWxhYmVsPSJBY3R1YWxpemFyIFRlc29yZXLDrWEiPgogICAgICAgICAgPFJlZnJlc2hDdyBzaXplPXsxOH0gLz4KICAgICAgICA8L2J1dHRvbj4KICAgICAgPC9kaXY+CgogICAgICB7ZXJyb3IgJiYgPENhcmQgY2xhc3NOYW1lPSJwLTMgYm9yZGVyIGJvcmRlci1yZWQtMjAwIj48cCBjbGFzc05hbWU9InRleHQtc20gdGV4dC1yZWQtNzAwIj57ZXJyb3J9PC9wPjwvQ2FyZD59CgogICAgICB7bG9hZGluZyA/IDxkaXYgY2xhc3NOYW1lPSJweS0xMiBmbGV4IGp1c3RpZnktY2VudGVyIj48U3Bpbm5lciAvPjwvZGl2PiA6IDw+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9ImdyaWQgZ3JpZC1jb2xzLTIgZ2FwLTMiPgogICAgICAgICAgPENhcmQgY2xhc3NOYW1lPSJwLTMiPgogICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTIgdGV4dC1lbWVyYWxkLTcwMCI+PEFycm93RG93bkxlZnQgc2l6ZT17MTd9Lz48c3BhbiBjbGFzc05hbWU9InRleHQteHMgZm9udC1tZWRpdW0iPkVudHJhZGFzIHJlZ2lzdHJhZGFzPC9zcGFuPjwvZGl2PgogICAgICAgICAgICA8cCBjbGFzc05hbWU9Im10LTIgdGV4dC1sZyBmb250LWJvbGQgdGV4dC1bIzBCMUYzQV0iPntmb3JtYXRNb25leSh0b3RhbHMuaW5jb21lKX08L3A+CiAgICAgICAgICA8L0NhcmQ+CiAgICAgICAgICA8Q2FyZCBjbGFzc05hbWU9InAtMyI+CiAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBnYXAtMiB0ZXh0LXJlZC02MDAiPjxBcnJvd1VwUmlnaHQgc2l6ZT17MTd9Lz48c3BhbiBjbGFzc05hbWU9InRleHQt eHMgZm9udC1tZWRpdW0iPlNhbGlkYXMgcmVnaXN0cmFkYXM8L3NwYW4+PC9kaXY+CiAgICAgICAgICAgIDxwIGNsYXNzTmFtZT0ibXQtMiB0ZXh0LWxnIGZvbnQtYm9sZCB0ZXh0LVsjMEIxRjNBXSI+e2Zvcm1hdE1vbmV5KHRvdGFscy5leHBlbnNlKX08L3A+CiAgICAgICAgICA8L0NhcmQ+CiAgICAgICAgPC9kaXY+CgogICAgICAgIDxDYXJkIGNsYXNzTmFtZT0icC00IHNwYWNlLXktMiI+CiAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0iZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTIiPjxXYWxsZXQgc2l6ZT17MTh9IGNsYXNzTmFtZT0idGV4dC1bI0M4QTI0QV0iLz48aDIgY2xhc3NOYW1lPSJmb250LXNlbWlib2xkIHRleHQtWyMwQjFGM0FdIj5DaWVycmVzIGRlIGNhamE8L2gyPjwvZGl2PgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZsZXggaXRlbXMtY2VudGVyIGp1c3RpZnktYmV0d2VlbiB0ZXh0LXNtIj48c3BhbiBjbGFzc05hbWU9InRleHQtc2xhdGUtNTAwIj5DaWVycmVzIGNvbnN1bHRhZG9zPC9zcGFuPjxiPntjbG9zaW5ncy5sZW5ndGh9PC9iPjwvZGl2PgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZsZXggaXRlbXMtY2VudGVyIGp1c3RpZnktYmV0d2VlbiB0ZXh0LXNtIj48c3BhbiBjbGFzc05hbWU9InRleHQtc2xhdGUtNTAwIj5QZW5kaWVudGVzIGRlIHJldmlzacOzbjwvc3Bhbj48QmFkZ2UgY29sb3I9e3BlbmRpbmdDbG9zaW5ncyA/ICd5ZWxsb3cnIDogJ2dyZWVuJ30+e3BlbmRpbmdDbG9zaW5nc308L0JhZGdlPjwvZGl2PgogICAgICAgICAge2Nsb3NpbmdzLmxlbmd0aCA+IDAgJiYgPGRpdiBjbGFzc05hbWU9InB0LTIgYm9yZGVyLXQgYm9yZGVyLXNsYXRlLTEwMCBzcGFjZS15LTIiPntjbG9zaW5ncy5zbGljZSgwLCA4KS5tYXAocm93ID0+IDxkaXYga2V5PXtyb3cuaWR9IGNsYXNzTmFtZT0iZmxleCBpdGVtcy1jZW50ZXIganVzdGlmeS1iZXR3ZWVuIGdhcC0zIHRleHQtc20iPjxkaXY+PGI+e3Jvdy5idXNpbmVzc19kYXRlfTwvYj48cCBjbGFzc05hbWU9InRleHQteHMgdGV4dC1zbGF0ZS01MDAiPntwb3J0Zm9saW9OYW1lc1tyb3cucG9ydGZvbGlvX2lkXSB8fCByb3cucG9ydGZvbGlvX2lkfTwvcD48L2Rpdj48ZGl2IGNsYXNzTmFtZT0idGV4dC1yaWdodCI+PGI+e2Zvcm1hdE1vbmV5KE51bWJlcihyb3cuY29sbGVjdGVkX3RvdGFsKSl9PC9iPjxwIGNsYXNzTmFtZT0idGV4dC14cyB0ZXh0LXNsYXRlLTUwMCI+RGVww7NzaXRvIHtmb3JtYXRNb25leShOdW1iZXIocm93LmRlcG9zaXRfYW1vdW50KSl9PC9wPjwvZGl2PjwvZGl2Pil9PC9kaXY+fQogICAgICAgIDwvQ2FyZD4KCiAgICAgICAgPHNlY3Rpb24gY2xhc3NOYW1lPSJzcGFjZS15LTIiPgogICAgICAgICAgPGgyIGNsYXNzTmFtZT0iZm9udC1zZW1pYm9sZCB0ZXh0LVsjMEIxRjNBXSI+TW92aW1pZW50b3MgcmVjaWVudGVzPC9oMj4KICAgICAgICAgIHttb3ZlbWVudHMubGVuZ3RoID09PSAwID8gPENhcmQgY2xhc3NOYW1lPSJwLTQiPjxFbXB0eVN0YXRlIHRpdGxlPSJTaW4gbW92aW1pZW50b3MgcmVnaXN0cmFkb3MiIGRlc2NyaXB0aW9uPSJMb3MgbW92aW1pZW50b3MgZGUgY2FqYSB5IGNvYnJhbnphIGFwYXJlY2Vyw6FuIGFxdcOtIGN1YW5kbyBleGlzdGFuIHJlZ2lzdHJvcyBhdXRvcml6YWRvcy4iIC8+PC9DYXJkPiA6IG1vdmVtZW50cy5zbGljZSgwLCA0MCkubWFwKHJvdyA9PiB7CiAgICAgICAgICAgIGNvbnN0IGluY29tZSA9IHJvdy5tb3ZlbWVudF90eXBlID09PSAnaW5jb21lJwogICAgICAgICAgICByZXR1cm4gPENhcmQga2V5PXtyb3cuaWR9IGNsYXNzTmFtZT0icC0zIGZsZXggaXRlbXMtY2VudGVyIGp1c3RpZnktYmV0d2VlbiBnYXAtMyI+CiAgICAgICAgICAgICAgPGRpdiBjbGFzc05hbWU9Im1pbi13LTAiPjxwIGNsYXNzTmFtZT0idGV4dC1zbSBmb250LXNlbWlib2xkIHRleHQtWyMwQjFGM0FdIHRydW5jYXRlIj57cm93LmRlc2NyaXB0aW9uIHx8IHJvdy5jYXRlZ29yeSB8fCAoaW5jb21lID8gJ0VudHJhZGEnIDogJ1NhbGlkYScpfTwvcD48cCBjbGFzc05hbWU9InRleHQteHMgdGV4dC1zbGF0ZS01MDAiPntyb3cubW92ZW1lbnRfZGF0ZX0gwrcge3BvcnRmb2xpb05hbWVzW3Jvdy5wb3J0Zm9saW9faWRdIHx8IHJvdy5wb3J0Zm9saW9faWR9PC9wPjwvZGl2PgogICAgICAgICAgICAgIDxCYWRnZSBjb2xvcj17aW5jb21lID8gJ2dyZWVuJyA6ICdyZWQnfT57aW5jb21lID8gJysnIDogJy0nfXtmb3JtYXRNb25leShOdW1iZXIocm93LmFtb3VudCkpfTwvQmFkZ2U+CiAgICAgICAgICAgIDwvQ2FyZD4KICAgICAgICAgIH0pfQogICAgICAgIDwvc2VjdGlvbj4KICAgICAgPC8+fQogICAgICA8cCBjbGFzc05hbWU9InRleHQtWzExcHhdIHRleHQtc2xhdGUtNDAwIj5Db25zdWx0YSBkZSBzb2xvIGxlY3R1cmEuIExvcyBtb3ZpbWllbnRvcyB5IGNpZXJyZXMgc2UgbXVlc3RyYW4gY29uZm9ybWUgYSBsb3MgcGVybWlzb3MgZGUgU3VwYWJhc2U7IG5vIHNlIG1vZGlmaWNhbiByZWdpc3Ryb3MgaGlzdMOzcmljb3MgZGVzZGUgZXN0YSBwYW50YWxsYS48L3A+CiAgICA8L2Rpdj4KICApCn0K"""
-component = base64.b64decode(component).decode("utf-8")
-(component_path := project / "src/pages/Tesoreria.tsx").write_text(component)
+project = next(Path("extracted").rglob("package.json")).parent
+page = r"""import { useEffect, useMemo, useState } from 'react'
+import { CalendarDays, ChevronDown, ChevronUp, RefreshCw, Search, Wallet } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import { supabase } from '../lib/supabase'
+import { formatMoney } from '../lib/utils'
+
+type HistoryRow = {
+  id: string
+  portfolio_id: string
+  loan_id: string
+  installment_id: string
+  effective_date: string
+  amount: number | string
+  verification_status: string
+  loan: {
+    id: string
+    client_id: string
+    principal: number | string
+    opened_on: string | null
+    first_payment_on: string | null
+    status: string
+    client: { id: string; full_name: string; phone: string | null }
+  }
+}
+
+const portfolioNames: Record<string, string> = {
+  alianta_nueva: 'ALIANTA Nueva',
+  socios_mas: 'Socios Más',
+}
+
+function dateLabel(value: string) {
+  return new Date(value + 'T12:00:00').toLocaleDateString('es-MX', {
+    day: '2-digit', month: 'short', year: 'numeric',
+  })
+}
+
+export default function Tesoreria() {
+  const { carteraActiva } = useAuth()
+  const [rows, setRows] = useState<HistoryRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [search, setSearch] = useState('')
+  const [expanded, setExpanded] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      setLoading(true)
+      setError('')
+      let query = supabase.from('payment_history_reconstruction')
+        .select('id,portfolio_id,loan_id,installment_id,effective_date,amount,verification_status,loan:loans!inner(id,client_id,principal,opened_on,first_payment_on,status,client:clients!inner(id,full_name,phone))')
+        .order('effective_date', { ascending: false })
+      if (carteraActiva !== 'consolidado') query = query.eq('portfolio_id', carteraActiva)
+      const result = await query
+      if (!active) return
+      if (result.error) setError(result.error.message || 'No fue posible consultar el historial de cobranza.')
+      setRows((result.data ?? []) as unknown as HistoryRow[])
+      setLoading(false)
+    }
+    void load()
+    return () => { active = false }
+  }, [carteraActiva, refreshKey])
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase('es-MX')
+    if (!term) return rows
+    return rows.filter(row =>
+      row.loan?.client?.full_name?.toLocaleLowerCase('es-MX').includes(term) ||
+      (row.loan?.client?.phone ?? '').includes(term)
+    )
+  }, [rows, search])
+
+  const total = filtered.reduce((sum, row) => sum + Number(row.amount || 0), 0)
+  const groupedDays = useMemo(() => {
+    const map = new Map<string, { date: string; amount: number; count: number }>()
+    for (const row of filtered) {
+      const current = map.get(row.effective_date) ?? { date: row.effective_date, amount: 0, count: 0 }
+      current.amount += Number(row.amount || 0)
+      current.count += 1
+      map.set(row.effective_date, current)
+    }
+    return [...map.values()].sort((a, b) => b.date.localeCompare(a.date))
+  }, [filtered])
+
+  const clientGroups = useMemo(() => {
+    const map = new Map<string, { key: string; name: string; phone: string | null; portfolio: string; loans: Map<string, { loan: HistoryRow['loan']; rows: HistoryRow[] }> }>()
+    for (const row of filtered) {
+      const client = row.loan?.client
+      if (!client) continue
+      const key = client.id + ':' + row.portfolio_id
+      let group = map.get(key)
+      if (!group) {
+        group = { key, name: client.full_name, phone: client.phone, portfolio: row.portfolio_id, loans: new Map() }
+        map.set(key, group)
+      }
+      let loanGroup = group.loans.get(row.loan_id)
+      if (!loanGroup) {
+        loanGroup = { loan: row.loan, rows: [] }
+        group.loans.set(row.loan_id, loanGroup)
+      }
+      loanGroup.rows.push(row)
+    }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  }, [filtered])
+
+  return (
+    <main className="px-4 py-5 space-y-4">
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-[#0B1F3A]">Tesorería</h1>
+          <p className="text-xs text-slate-500">{carteraActiva === 'consolidado' ? 'Vista consolidada · carteras identificadas por separado' : portfolioNames[carteraActiva] || carteraActiva}</p>
+        </div>
+        <button onClick={() => setRefreshKey(v => v + 1)} className="rounded-xl border border-slate-200 bg-white p-2" aria-label="Actualizar historial"><RefreshCw size={18}/></button>
+      </header>
+
+      <section className="rounded-2xl bg-[#0B1F3A] p-4 text-white space-y-2">
+        <div className="flex items-center gap-2 text-sm text-slate-200"><Wallet size={17}/> Cobranza histórica reconstruida</div>
+        <p className="text-3xl font-bold">{formatMoney(total)}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
+          <span>{filtered.length} cuotas reconstruidas</span>
+          <span>{groupedDays.length} días con cuotas</span>
+          <span>{clientGroups.length} clientes</span>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        Este historial fue reconstruido con autorización de Gerencia a partir de las fechas e importes programados. No equivale a recibos individuales verificados ni genera movimientos de caja.
+      </section>
+
+      {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+      <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+        <Search size={17} className="text-slate-400"/>
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar cliente o teléfono" className="w-full bg-transparent text-sm outline-none"/>
+      </label>
+
+      {loading ? <div className="py-12 text-center text-sm text-slate-500">Cargando historial…</div> : <>
+        <section className="space-y-2">
+          <h2 className="font-semibold text-[#0B1F3A] flex items-center gap-2"><CalendarDays size={18}/> Cobranza por día</h2>
+          {groupedDays.length === 0 ? <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">No hay cuotas reconstruidas para esta cartera o búsqueda.</div> : groupedDays.map(day => (
+            <div key={day.date} className="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-3">
+              <div><p className="font-semibold text-sm text-[#0B1F3A]">{dateLabel(day.date)}</p><p className="text-xs text-slate-500">{day.count} cuotas</p></div>
+              <p className="font-bold text-[#0B1F3A]">{formatMoney(day.amount)}</p>
+            </div>
+          ))}
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-semibold text-[#0B1F3A]">Detalle por cliente</h2>
+          {clientGroups.length === 0 ? <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">No se encontraron clientes.</div> : clientGroups.map(group => {
+            const amount = [...group.loans.values()].flatMap(x => x.rows).reduce((sum, row) => sum + Number(row.amount || 0), 0)
+            const isOpen = expanded === group.key
+            return <article key={group.key} className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <button onClick={() => setExpanded(isOpen ? null : group.key)} className="w-full p-3 flex items-center justify-between gap-3 text-left">
+                <div className="min-w-0"><p className="font-semibold text-sm text-[#0B1F3A] truncate">{group.name}</p><p className="text-xs text-slate-500">{group.phone || 'Sin teléfono'} · {portfolioNames[group.portfolio] || group.portfolio}</p><p className="text-xs text-slate-500">{group.loans.size} crédito(s)</p></div>
+                <div className="text-right shrink-0"><p className="font-bold text-sm text-[#0B1F3A]">{formatMoney(amount)}</p>{isOpen ? <ChevronUp size={17} className="ml-auto text-slate-500"/> : <ChevronDown size={17} className="ml-auto text-slate-500"/>}</div>
+              </button>
+              {isOpen && <div className="border-t border-slate-100 p-3 space-y-3">
+                {[...group.loans.entries()].map(([loanId, loanGroup]) => {
+                  const loanTotal = loanGroup.rows.reduce((sum, row) => sum + Number(row.amount || 0), 0)
+                  return <div key={loanId} className="space-y-2">
+                    <div className="flex justify-between gap-3 text-xs"><span className="text-slate-600">Crédito · {loanGroup.loan.opened_on || loanGroup.loan.first_payment_on || 'Fecha no disponible'} · Capital {formatMoney(Number(loanGroup.loan.principal))}</span><b>{formatMoney(loanTotal)}</b></div>
+                    {loanGroup.rows.sort((a,b) => a.effective_date.localeCompare(b.effective_date)).map(item => (
+                      <div key={item.id} className="flex justify-between gap-3 border-t border-slate-100 pt-2 text-xs"><span className="text-slate-600">{dateLabel(item.effective_date)}</span><span className="font-medium text-[#0B1F3A]">{formatMoney(Number(item.amount))}</span></div>
+                    ))}
+                  </div>
+                })}
+              </div>}
+            </article>
+          })}
+        </section>
+      </>}
+      <p className="text-[11px] text-slate-400">Los pagos reales, recibos y movimientos de caja se mantienen separados de esta reconstrucción histórica.</p>
+    </main>
+  )
+}
+"""
+target = project / "src/pages/Tesoreria.tsx"
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text(page, encoding="utf-8")
 
 app = project / "src/App.tsx"
-source = app.read_text()
+if not app.exists():
+    raise SystemExit("src/App.tsx not found; refusing to guess route structure.")
+source = app.read_text(encoding="utf-8")
 if "import Tesoreria from './pages/Tesoreria'" not in source:
-    source = source.replace("import Respaldo from './pages/Respaldo'", "import Respaldo from './pages/Respaldo'\nimport Tesoreria from './pages/Tesoreria'")
+    anchor = "import Respaldo from './pages/Respaldo'"
+    if anchor not in source:
+        raise SystemExit("Respaldo import anchor not found; route integration needs review.")
+    source = source.replace(anchor, anchor + "\nimport Tesoreria from './pages/Tesoreria'")
 if 'path="tesoreria"' not in source:
-    source = source.replace('<Route path="nomina" element={<Placeholder module="nomina" />} />', '<Route path="nomina" element={<Placeholder module="nomina" />} />\n        <Route path="tesoreria" element={<Tesoreria />} />')
-app.write_text(source)
+    route = '<Route path="nomina" element={<Placeholder module="nomina" />} />'
+    if route not in source:
+        raise SystemExit("Nomina route anchor not found; refusing to append route blindly.")
+    source = source.replace(route, route + '\n        <Route path="tesoreria" element={<Tesoreria />} />')
+app.write_text(source, encoding="utf-8")
 
 layout = project / "src/components/Layout.tsx"
-source = layout.read_text()
-if "label: 'Tesorería'" not in source:
-    source = source.replace("{ to: '/nomina', icon: User, label: 'Nómina' },", "{ to: '/nomina', icon: User, label: 'Nómina' },\n  { to: '/tesoreria', icon: Banknote, label: 'Tesorería' },")
-layout.write_text(source)
-print("Tesorería read-only module installed in project source.")
+if not layout.exists():
+    raise SystemExit("src/components/Layout.tsx not found.")
+ui = layout.read_text(encoding="utf-8")
+if "label: 'Tesorería'" not in ui:
+    anchor = "{ to: '/nomina', icon: User, label: 'Nómina' },"
+    if anchor not in ui:
+        raise SystemExit("Gerencia navigation anchor not found; refusing an unsafe edit.")
+    ui = ui.replace(anchor, anchor + "\n  { to: '/tesoreria', icon: Wallet, label: 'Tesorería' },")
+    # Ensure the icon is imported if this layout does not already import it.
+    if "Wallet" not in ui.splitlines()[0:20].__str__():
+        ui = re.sub(r"(import \{[^}]*)(\} from ['\"]lucide-react['\"])", lambda m: m.group(1) + ", Wallet" + m.group(2), ui, count=1)
+layout.write_text(ui, encoding="utf-8")
+print("Tesorería collection history screen installed.")
