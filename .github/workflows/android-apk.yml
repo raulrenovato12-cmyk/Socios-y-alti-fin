@@ -73,6 +73,9 @@ jobs:
       - name: Install Treasury module
         run: python3 "$GITHUB_WORKSPACE/scripts/apply-treasury-module.py"
 
+      - name: Install integral operational modules
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply-integral-modules.py"
+
       - name: Inspect Supabase client configuration
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
