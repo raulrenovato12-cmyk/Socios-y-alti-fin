@@ -7,7 +7,8 @@ on:
   push:
     paths:
       - 'ALIANTA-Financiera-Android.zip'
-      - '.github/workflows/android-apk.yml'\n      - 'scripts/**'
+      - '.github/workflows/android-apk.yml'
+      - 'scripts/**'
 
 permissions:
   contents: read
@@ -115,7 +116,9 @@ jobs:
             { to: '/respaldo', icon: Shield, label: 'Respaldos' },
             { to: '/nomina', icon: User, label: 'Nómina' },
           ]"""
-          ui = ui[:start] + gerencia + "\n\n" + ui[end:]
+          ui = ui[:start] + gerencia + "
+
+" + ui[end:]
           ui = ui.replace(
               '<div className="flex items-center justify-around h-16">',
               '<div className="flex items-center justify-start gap-1 h-16 overflow-x-auto px-2">'
