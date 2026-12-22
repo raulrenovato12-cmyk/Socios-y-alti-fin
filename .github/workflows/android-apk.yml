@@ -7,7 +7,7 @@ on:
   push:
     paths:
       - 'ALIANTA-Financiera-Android.zip'
-      - '.github/workflows/android-apk.yml'
+      - '.github/workflows/android-apk.yml'\n      - 'scripts/**'
 
 permissions:
   contents: read
