@@ -71,7 +71,6 @@ jobs:
           echo "Project directory: $PROJECT_DIR"
 
       - name: Install Treasury module
-        working-directory: ${{ env.PROJECT_DIR }}
         run: python3 "$GITHUB_WORKSPACE/scripts/apply-treasury-module.py"
 
       - name: Inspect Supabase client configuration
