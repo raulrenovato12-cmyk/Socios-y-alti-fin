@@ -199,17 +199,4 @@ if 'path="tesoreria"' not in source:
     source = source.replace(route, route + '\n        <Route path="tesoreria" element={<Tesoreria />} />')
 app.write_text(source, encoding="utf-8")
 
-layout = project / "src/components/Layout.tsx"
-if not layout.exists():
-    raise SystemExit("src/components/Layout.tsx not found.")
-ui = layout.read_text(encoding="utf-8")
-if "label: 'Tesorería'" not in ui:
-    anchor = "{ to: '/nomina', icon: User, label: 'Nómina' },"
-    if anchor not in ui:
-        raise SystemExit("Gerencia navigation anchor not found; refusing an unsafe edit.")
-    ui = ui.replace(anchor, anchor + "\n  { to: '/tesoreria', icon: Wallet, label: 'Tesorería' },")
-    # Ensure the icon is imported if this layout does not already import it.
-    if "Wallet" not in ui.splitlines()[0:20].__str__():
-        ui = re.sub(r"(import \{[^}]*)(\} from ['\"]lucide-react['\"])", lambda m: m.group(1) + ", Wallet" + m.group(2), ui, count=1)
-layout.write_text(ui, encoding="utf-8")
 print("Tesorería collection history screen installed.")
