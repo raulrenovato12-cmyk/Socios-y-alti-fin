@@ -22,7 +22,7 @@ jobs:
       - name: Checkout production candidate source
         uses: actions/checkout@v4
         with:
-          ref: work/backup-import-validation-2026-12-14
+          ref: main
 
       - name: Validate production signing and Supabase configuration
         shell: bash
@@ -56,6 +56,14 @@ jobs:
           test -n "$PROJECT_DIR" || { echo "::error::package.json not found"; exit 1; }
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Unpack reviewed ALIANTA security and finance patch bundle
+        shell: bash
+        run: |
+          test -s patches/alianta-admin-audit-bundle.zip.b64
+          base64 --decode patches/alianta-admin-audit-bundle.zip.b64 > "$RUNNER_TEMP/alianta-admin-audit-bundle.zip"
+          unzip -tq "$RUNNER_TEMP/alianta-admin-audit-bundle.zip"
+          unzip -oq "$RUNNER_TEMP/alianta-admin-audit-bundle.zip" -d .
+
       - name: Apply ALIANTA operational modules
         run: |
           python3 scripts/apply-treasury-module.py
@@ -63,6 +71,7 @@ jobs:
           python3 scripts/apply-analysis-kpis.py
           python3 scripts/apply-client-profile-documents.py
           python3 scripts/apply-accounting-approval-fixes.py
+          python3 scripts/apply-admin-audit.py
 
       - name: Apply production navigation and role fix
         working-directory: ${{ env.PROJECT_DIR }}
@@ -84,23 +93,37 @@ jobs:
           start = ui.index("const navGerencia = [")
           end = ui.index("const navContraloria = [", start)
           gerencia = """const navGerencia = [
-            { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+            { to: '/', icon: LayoutDashboard, label: 'Inicio' },
+            { to: '/analisis', icon: BarChart3, label: 'KPIs' },
             { to: '/clientes', icon: Users, label: 'Clientes' },
-            { to: '/cotizador', icon: Calculator, label: 'Cotizar' },
+            { to: '/cotizador', icon: Calculator, label: 'Simulador' },
             { to: '/cobranza', icon: Banknote, label: 'Cobranza' },
-            { to: '/cierre', icon: ClipboardCheck, label: 'Cierre' },
-            { to: '/solicitud', icon: FilePlus, label: 'Solicitud' },
-            { to: '/autorizaciones', icon: ClipboardCheck, label: 'Autorizar' },
-            { to: '/gastos', icon: Calculator, label: 'Gastos' },
-            { to: '/auditoria', icon: Shield, label: 'Auditoría' },
-            { to: '/respaldo', icon: Shield, label: 'Respaldos' },
-            { to: '/nomina', icon: User, label: 'Nómina' },
+            { to: '/cierre', icon: ClipboardCheck, label: 'Caja' },
+            { to: '/solicitud', icon: FilePlus, label: 'Solicitudes' },
+            { to: '/autorizaciones', icon: ShieldAlert, label: 'Autorizar' },
             { to: '/tesoreria', icon: Banknote, label: 'Tesorería' },
             { to: '/contabilidad', icon: BookOpen, label: 'Contabilidad' },
             { to: '/riesgo', icon: ShieldAlert, label: 'Riesgo' },
-            { to: '/analisis', icon: BarChart3, label: 'Análisis' },
+            { to: '/nomina', icon: User, label: 'Nómina' },
+            { to: '/gastos', icon: Calculator, label: 'Gastos' },
+            { to: '/auditoria', icon: Shield, label: 'Auditoría' },
+            { to: '/respaldo', icon: Shield, label: 'Respaldo' },
+            { to: '/admin', icon: Shield, label: 'Usuarios' },
           ]"""
           ui = ui[:start] + gerencia + "\n\n" + ui[end:]
+          start_c = ui.index("const navContraloria = [")
+          end_c = ui.index("export default function Layout", start_c)
+          contraloria = """const navContraloria = [
+            { to: '/', icon: LayoutDashboard, label: 'Inicio' },
+            { to: '/analisis', icon: BarChart3, label: 'KPIs' },
+            { to: '/cierre', icon: ClipboardCheck, label: 'Caja' },
+            { to: '/tesoreria', icon: Banknote, label: 'Tesorería' },
+            { to: '/contabilidad', icon: BookOpen, label: 'Contabilidad' },
+            { to: '/clientes', icon: Users, label: 'Clientes' },
+            { to: '/auditoria', icon: Shield, label: 'Auditoría' },
+            { to: '/nomina', icon: User, label: 'Nómina' },
+          ]"""
+          ui = ui[:start_c] + contraloria + "\n\n" + ui[end_c:]
           ui = ui.replace(
               '<div className="flex items-center justify-around h-16">',
               '<div className="flex items-center justify-start gap-1 h-16 overflow-x-auto px-2">'
@@ -166,6 +189,17 @@ jobs:
           if gradle_match.group(1) != app_id:
               raise SystemExit(f"Application ID mismatch: config={app_id}; Android={gradle_match.group(1)}")
           print(f"Independent production application ID verified: {app_id}")
+          default_config = gradle.read_text()
+          match = re.search(r"(?s)(defaultConfig\\s*\\{)(.*?)(\\n\\s*\\})", default_config)
+          if not match:
+              raise SystemExit("Android defaultConfig block not found.")
+          body = match.group(2)
+          body, code_count = re.subn(r"versionCode\\s+\\d+", "versionCode 2", body, count=1)
+          body, name_count = re.subn(r"""versionName\\s+["'][^"']+["']""", 'versionName "1.1.0"', body, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not set Android versionCode 2 / versionName 1.1.0.")
+          gradle.write_text(default_config[:match.start(2)] + body + default_config[match.end(2):])
+          print("Android update version set: versionCode 2, versionName 1.1.0")
           PY
 
       - name: Configure stable release signing
@@ -248,7 +282,11 @@ jobs:
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$APKSIGNER" && test -x "$AAPT"
           "$APKSIGNER" verify --verbose "$APK"
-          "$AAPT" dump badging "$APK" | head -n 1
+          BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
+          echo "$BADGING"
+          [[ "$BADGING" == *"package: name='com.alianta.financiera.oficial'"* ]] || { echo "::error::Unexpected APK package ID"; exit 1; }
+          [[ "$BADGING" == *"versionCode='2'"* ]] || { echo "::error::APK versionCode must be 2"; exit 1; }
+          [[ "$BADGING" == *"versionName='1.1.0'"* ]] || { echo "::error::APK versionName must be 1.1.0"; exit 1; }
           sha256sum "$APK"
 
       - name: Upload signed production APK
