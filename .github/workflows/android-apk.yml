@@ -121,6 +121,9 @@ jobs:
             { to: '/respaldo', icon: Shield, label: 'Respaldos' },
             { to: '/nomina', icon: User, label: 'Nómina' },
             { to: '/tesoreria', icon: Banknote, label: 'Tesorería' },
+            { to: '/contabilidad', icon: BookOpen, label: 'Contabilidad' },
+            { to: '/riesgo', icon: ShieldAlert, label: 'Riesgo' },
+            { to: '/analisis', icon: BarChart3, label: 'Análisis' },
           ]"""
           ui = ui[:start] + gerencia + "\n\n" + ui[end:]
           ui = ui.replace(
