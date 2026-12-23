@@ -1,0 +1,28 @@
+name: Inspect ALIANTA source for controlled feature work
+on:
+  push:
+    branches:
+      - feature/alianta-admin-audit-2026-12-22
+    paths:
+      - '.github/workflows/inspect-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source archive and preserve exact project tree
+        shell: bash
+        run: |
+          mkdir -p extracted
+          unzip -q ALIANTA-Financiera-Android.zip -d extracted
+          test -n "$(find extracted -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
+          find extracted -type f -not -path '*/node_modules/*' | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ALIANTA-source-extracted-review
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 7
