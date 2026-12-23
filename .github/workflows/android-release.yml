@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 40
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || (contains(secrets.VITE_SUPABASE_PUBLISHABLE_KEY, 'La clave Publishable') && 'sb_publishable_XcS_Zc9hIQIttAZe6ol2NQ_f08xCSfD' || secrets.VITE_SUPABASE_PUBLISHABLE_KEY) || 'sb_publishable_XcS_Zc9hIQIttAZe6ol2NQ_f08xCSfD' }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_XcS_Zc9hIQIttAZe6ol2NQ_f08xCSfD
     steps:
       - name: Checkout production candidate source
         uses: actions/checkout@v4
