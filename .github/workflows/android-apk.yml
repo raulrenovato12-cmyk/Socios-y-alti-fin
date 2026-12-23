@@ -159,6 +159,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -215,7 +219,24 @@ jobs:
 
       - name: Build installable test APK
         working-directory: ${{ env.PROJECT_DIR }}/android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        shell: bash
+        run: |
+          chmod +x gradlew
+          # Maven Central may temporarily rate-limit GitHub-hosted runners.
+          # Reuse Gradle's dependency cache and retry with increasing delays.
+          for attempt in 1 2 3 4; do
+            echo "Android build attempt $attempt of 4"
+            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 45))
+              echo "Gradle dependency/build attempt failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::Android build failed after four attempts. Review the first Gradle error above."
+          exit 1
 
       - name: Verify test APK
         working-directory: ${{ env.PROJECT_DIR }}/android
