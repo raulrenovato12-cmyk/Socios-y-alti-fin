@@ -161,13 +161,25 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
+
           path = Path("android/app/build.gradle")
           source = path.read_text()
+
+          def block_bounds(text, opening):
+              brace = text.index("{", opening)
+              depth = 0
+              for i in range(brace, len(text)):
+                  if text[i] == "{":
+                      depth += 1
+                  elif text[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return brace, i
+              raise SystemExit("Unclosed Gradle block.")
+
           if "signingConfigs {" not in source:
-              source = source.replace(
-                  "    buildTypes {",
-                  """    signingConfigs {
+              build_types = source.index("    buildTypes {")
+              signing = """    signingConfigs {
                   release {
                       storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
@@ -176,17 +188,35 @@ jobs:
                   }
               }
 
-              buildTypes {""",
-                  1
-              )
-          pattern = r"(release\s*\{)"
-          if re.search(r"buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?signingConfig\s+signingConfigs\.release", source):
-              pass
-          else:
-              source, count = re.subn(pattern, r"\1\n            signingConfig signingConfigs.release", source, count=1)
-              if count != 1:
-                  raise SystemExit("Could not attach stable release signing config.")
+              """
+              source = source[:build_types] + signing + source[build_types:]
+
+          signing_start = source.index("signingConfigs {")
+          signing_brace, signing_end = block_bounds(source, signing_start)
+          signing_body = source[signing_brace + 1:signing_end]
+          if "release {" not in signing_body:
+              insertion = """
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              """
+              source = source[:signing_end] + insertion + source[signing_end:]
+
+          build_start = source.index("buildTypes {")
+          _, build_end = block_bounds(source, build_start)
+          release_start = source.find("release {", build_start, build_end)
+          if release_start < 0:
+              raise SystemExit("buildTypes.release block not found.")
+          release_brace, release_end = block_bounds(source, release_start)
+          release_body = source[release_brace + 1:release_end]
+          if "signingConfig signingConfigs.release" not in release_body:
+              source = source[:release_brace + 1] + "\n            signingConfig signingConfigs.release" + source[release_brace + 1:]
+
           path.write_text(source)
+          print("Release signing config correctly attached inside buildTypes.release.")
           PY
 
       - name: Build signed production APK
