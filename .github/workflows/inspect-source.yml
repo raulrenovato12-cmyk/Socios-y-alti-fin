@@ -5,6 +5,8 @@ on:
       - feature/alianta-admin-audit-2026-12-22
     paths:
       - '.github/workflows/inspect-source.yml'
+      - 'scripts/**'
+      - 'supabase/**'
   workflow_dispatch:
 permissions:
   contents: read
