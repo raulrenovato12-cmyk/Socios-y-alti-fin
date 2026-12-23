@@ -82,6 +82,9 @@ jobs:
       - name: Install client profiles and document checklist
         run: python3 "$GITHUB_WORKSPACE/scripts/apply-client-profile-documents.py"
 
+      - name: Apply accounting and approval fixes
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply-accounting-approval-fixes.py"
+
       - name: Inspect Supabase client configuration
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
