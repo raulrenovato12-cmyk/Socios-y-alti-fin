@@ -121,3 +121,5 @@ s=s.replace("import { TrendingUp, Users, Wallet, Shield, Clock, AlertTriangle } 
 s=s.replace("[['Autorizaciones','/autorizaciones',AlertTriangle],['Clientes','/clientes',Users],['Gastos','/gastos',Wallet],['Respaldo','/respaldo',Shield]]","[['Análisis y KPIs','/analisis',BarChart3],['Autorizaciones','/autorizaciones',AlertTriangle],['Clientes','/clientes',Users],['Gastos','/gastos',Wallet],['Respaldo','/respaldo',Shield]]")
 dashboard.write_text(s,encoding='utf-8')
 print('Added executive analysis dashboard, KPI cards, 7-day collections chart, route and navigation.')
+
+# Trigger build with the workflow step that installs this dashboard.
