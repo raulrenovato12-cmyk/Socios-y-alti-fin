@@ -141,7 +141,7 @@ jobs:
           if config is None:
               raise SystemExit("Capacitor config not found.")
           source = config.read_text()
-          updated, count = re.subn(r"""(appId\\s*[:=]\\s*['"])[^'"]+(['"])""", r"\\g<1>com.alianta.financiera.oficial\\2", source, count=1)
+          updated, count = re.subn(r"""(appId\s*[:=]\s*['"])[^'"]+(['"])""", r"\g<1>com.alianta.financiera.oficial\2", source, count=1)
           if count != 1:
               raise SystemExit("Could not set the independent production application ID.")
           config.write_text(updated)
@@ -156,8 +156,8 @@ jobs:
           gradle = Path("android/app/build.gradle")
           if config is None or not gradle.exists():
               raise SystemExit("Capacitor config or Android Gradle file not found.")
-          match = re.search(r"""appId\\s*[:=]\\s*(['"])([^'"]+)\\1""", config.read_text())
-          gradle_match = re.search(r"""applicationId\\s*(?:=\\s*)?["']([^"']+)["']""", gradle.read_text())
+          match = re.search(r"""appId\s*[:=]\s*(['"])([^'"]+)\1""", config.read_text())
+          gradle_match = re.search(r"""applicationId\s*(?:=\s*)?["']([^"']+)["']""", gradle.read_text())
           if not match or not gradle_match:
               raise SystemExit("Unable to read production application ID.")
           app_id = match.group(2)
