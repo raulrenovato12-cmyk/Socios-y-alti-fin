@@ -186,7 +186,7 @@ jobs:
           if not match:
               raise SystemExit("Could not safely identify the Capacitor appId.")
           old_id = match.group(2)
-          test_id = old_id[:-5] + ".test3" if old_id.endswith(".test") else old_id + ".test3"
+          test_id = old_id[:-5] + ".test4" if old_id.endswith(".test") else old_id + ".test4"
           source = source[:match.start(2)] + test_id + source[match.end(2):]
           config.write_text(source)
           print(f"Using isolated Android application ID: {test_id}")
