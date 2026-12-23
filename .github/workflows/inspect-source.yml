@@ -20,6 +20,9 @@ jobs:
           unzip -q ALIANTA-Financiera-Android.zip -d extracted
           test -n "$(find extracted -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
           find extracted -type f -not -path '*/node_modules/*' | sort
+          mkdir -p extracted/repo-support
+          cp -a scripts extracted/repo-support/scripts
+          cp -a supabase extracted/repo-support/supabase
       - uses: actions/upload-artifact@v4
         with:
           name: ALIANTA-source-extracted-review
