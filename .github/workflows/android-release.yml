@@ -1,0 +1,210 @@
+name: ALIANTA Android Production APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Validate production signing and Supabase configuration
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing VITE_SUPABASE_URL"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
+          test -n "$KEYSTORE_B64" || { echo "::error::Configure repository secret ANDROID_KEYSTORE_BASE64 with the base64-encoded release keystore."; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          test "$VITE_SUPABASE_URL" = "https://fonudfvgjradllptlseg.supabase.co" || { echo "::error::Unexpected Supabase project URL"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/android-signing"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/android-signing/alianta-release.jks"
+          test -s "$RUNNER_TEMP/android-signing/alianta-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/android-signing/alianta-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Extract Android project
+        shell: bash
+        run: |
+          mkdir -p extracted
+          unzip -q ALIANTA-Financiera-Android.zip -d extracted
+          PROJECT_DIR="$(dirname "$(find extracted -type f -name package.json -not -path '*/node_modules/*' | head -n 1)")"
+          test -n "$PROJECT_DIR" || { echo "::error::package.json not found"; exit 1; }
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Apply ALIANTA operational modules
+        run: |
+          python3 scripts/apply-treasury-module.py
+          python3 scripts/apply-integral-modules.py
+          python3 scripts/apply-analysis-kpis.py
+          python3 scripts/apply-client-profile-documents.py
+          python3 scripts/apply-accounting-approval-fixes.py
+
+      - name: Apply production navigation and role fix
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("src/pages/Perfil.tsx")
+          source = path.read_text()
+          old = "usuario?.rol === 'Asesor'"
+          new = "usuario?.rol === 'asesor'"
+          if old in source:
+              path.write_text(source.replace(old, new))
+          elif new not in source:
+              raise SystemExit("Expected role comparison not found; refusing unsafe edit.")
+
+          layout = Path("src/components/Layout.tsx")
+          ui = layout.read_text()
+          start = ui.index("const navGerencia = [")
+          end = ui.index("const navContraloria = [", start)
+          gerencia = """const navGerencia = [
+            { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+            { to: '/clientes', icon: Users, label: 'Clientes' },
+            { to: '/cotizador', icon: Calculator, label: 'Cotizar' },
+            { to: '/cobranza', icon: Banknote, label: 'Cobranza' },
+            { to: '/cierre', icon: ClipboardCheck, label: 'Cierre' },
+            { to: '/solicitud', icon: FilePlus, label: 'Solicitud' },
+            { to: '/autorizaciones', icon: ClipboardCheck, label: 'Autorizar' },
+            { to: '/gastos', icon: Calculator, label: 'Gastos' },
+            { to: '/auditoria', icon: Shield, label: 'Auditoría' },
+            { to: '/respaldo', icon: Shield, label: 'Respaldos' },
+            { to: '/nomina', icon: User, label: 'Nómina' },
+            { to: '/tesoreria', icon: Banknote, label: 'Tesorería' },
+            { to: '/contabilidad', icon: BookOpen, label: 'Contabilidad' },
+            { to: '/riesgo', icon: ShieldAlert, label: 'Riesgo' },
+            { to: '/analisis', icon: BarChart3, label: 'Análisis' },
+          ]"""
+          ui = ui[:start] + gerencia + "\n\n" + ui[end:]
+          ui = ui.replace(
+              '<div className="flex items-center justify-around h-16">',
+              '<div className="flex items-center justify-start gap-1 h-16 overflow-x-auto px-2">'
+          )
+          ui = ui.replace(
+              "'flex flex-col items-center justify-center gap-0.5 w-16 py-1 transition',",
+              "'flex shrink-0 flex-col items-center justify-center gap-0.5 min-w-16 px-1 py-1 transition',"
+          )
+          layout.write_text(ui)
+          PY
+
+      - name: Set up Node and Java
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install dependencies and build web app
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Sync Capacitor Android without test package suffix
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          config = next((p for p in [Path("capacitor.config.ts"), Path("capacitor.config.js"), Path("capacitor.config.json")] if p.exists()), None)
+          gradle = Path("android/app/build.gradle")
+          if config is None or not gradle.exists():
+              raise SystemExit("Capacitor config or Android Gradle file not found.")
+          match = re.search(r"""appId\s*[:=]\s*(['"])([^'"]+)\1""", config.read_text())
+          gradle_match = re.search(r"""applicationId\s*(?:=\s*)?["']([^"']+)["']""", gradle.read_text())
+          if not match or not gradle_match:
+              raise SystemExit("Unable to read production application ID.")
+          app_id = match.group(2)
+          if ".test" in app_id or "debug" in app_id.lower():
+              raise SystemExit(f"Refusing test application ID in production build: {app_id}")
+          if gradle_match.group(1) != app_id:
+              raise SystemExit(f"Application ID mismatch: config={app_id}; Android={gradle_match.group(1)}")
+          print(f"Production application ID verified: {app_id}")
+          PY
+
+      - name: Configure stable release signing
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          if "signingConfigs {" not in source:
+              source = source.replace(
+                  "    buildTypes {",
+                  """    signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+
+              buildTypes {""",
+                  1
+              )
+          pattern = r"(release\s*\{)"
+          if re.search(r"buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?signingConfig\s+signingConfigs\.release", source):
+              pass
+          else:
+              source, count = re.subn(pattern, r"\1\n            signingConfig signingConfigs.release", source, count=1)
+              if count != 1:
+                  raise SystemExit("Could not attach stable release signing config.")
+          path.write_text(source)
+          PY
+
+      - name: Build signed production APK
+        working-directory: ${{ env.PROJECT_DIR }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 assembleRelease
+
+      - name: Verify production APK signature and metadata
+        working-directory: ${{ env.PROJECT_DIR }}/android
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$APKSIGNER" && test -x "$AAPT"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | head -n 1
+          sha256sum "$APK"
+
+      - name: Upload signed production APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALIANTA-Financiera-production-apk
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
