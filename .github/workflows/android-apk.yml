@@ -79,6 +79,9 @@ jobs:
       - name: Install executive analysis and KPI dashboard
         run: python3 "$GITHUB_WORKSPACE/scripts/apply-analysis-kpis.py"
 
+      - name: Install client profiles and document checklist
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply-client-profile-documents.py"
+
       - name: Inspect Supabase client configuration
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
