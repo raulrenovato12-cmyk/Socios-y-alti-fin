@@ -190,18 +190,18 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+          config = next((p for p in [Path("capacitor.config.ts"), Path("capacitor.config.js"), Path("capacitor.config.json")] if p.exists()), None)
           gradle = Path("android/app/build.gradle")
-          if not gradle.exists():
-              raise SystemExit("Android app Gradle file not found.")
-          source = gradle.read_text()
-          match = re.search(r"""applicationId\s*(?:=\s*)?["']([^"']+)["']""", source)
-          if not match:
-              raise SystemExit("Could not safely identify Android applicationId.")
-          old_id = match.group(1)
-          test_id = old_id[:-5] + ".test3" if old_id.endswith(".test") else old_id + ".test3"
-          source = source[:match.start(1)] + test_id + source[match.end(1):]
-          gradle.write_text(source)
-          print(f"Confirmed side-by-side Android applicationId: {test_id}")
+          if config is None or not gradle.exists():
+              raise SystemExit("Capacitor config or Android app Gradle file not found.")
+          config_match = re.search(r"""appId\\s*[:=]\\s*(['"])([^'"]+)\\1""", config.read_text())
+          gradle_match = re.search(r"""applicationId\\s*(?:=\\s*)?["']([^"']+)["']""", gradle.read_text())
+          if not config_match or not gradle_match:
+              raise SystemExit("Could not safely verify the Capacitor and Android application IDs.")
+          config_id, android_id = config_match.group(2), gradle_match.group(1)
+          if config_id != android_id:
+              raise SystemExit(f"Application ID mismatch: Capacitor={config_id}, Android={android_id}")
+          print(f"Verified matching side-by-side application ID: {android_id}")
           PY
 
       - name: Build installable test APK
