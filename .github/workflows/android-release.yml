@@ -190,11 +190,11 @@ jobs:
               raise SystemExit(f"Application ID mismatch: config={app_id}; Android={gradle_match.group(1)}")
           print(f"Independent production application ID verified: {app_id}")
           default_config = gradle.read_text()
-          match = re.search(r"(?s)(defaultConfig\\s*\\{)(.*?)(\\n\\s*\\})", default_config)
+          match = re.search(r"(?s)(defaultConfig\s*\{)(.*?)(\\n\\s*\\})", default_config)
           if not match:
               raise SystemExit("Android defaultConfig block not found.")
           body = match.group(2)
-          body, code_count = re.subn(r"versionCode\\s+\\d+", "versionCode 2", body, count=1)
+          body, code_count = re.subn(r"versionCode\\s+\d+", "versionCode 2", body, count=1)
           body, name_count = re.subn(r"""versionName\\s+["'][^"']+["']""", 'versionName "1.1.0"', body, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode 2 / versionName 1.1.0.")
