@@ -1,5 +1,6 @@
 from pathlib import Path
-p=Path('src/pages/Clientes.tsx')
+import os
+p=Path(os.environ.get('PROJECT_DIR','.'))/'src/pages/Clientes.tsx'
 s=p.read_text()
 s=s.replace("import { useEffect, useMemo, useState } from 'react'", "import { useEffect, useMemo, useRef, useState } from 'react'")
 s=s.replace("import { Search, Plus, RefreshCw } from 'lucide-react'", "import { Search, Plus, RefreshCw, UserRound, FileText, Upload, Eye, X, CheckCircle2, Clock3 } from 'lucide-react'")
