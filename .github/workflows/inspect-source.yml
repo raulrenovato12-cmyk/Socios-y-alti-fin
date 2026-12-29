@@ -11,6 +11,7 @@ on:
       - 'scripts/pendientes-semanales-page.tsx'
       - 'scripts/fix-profile-role-typecheck.py'
       - 'scripts/fix-pendientes-installment-validation.py'
+      - 'scripts/fix-pendientes-route.py'
 
 permissions:
   contents: read
@@ -41,6 +42,7 @@ jobs:
           python3 scripts/apply-pendientes-semanales.py
           python3 scripts/fix-profile-role-typecheck.py
           python3 scripts/fix-pendientes-installment-validation.py
+          python3 scripts/fix-pendientes-route.py
       - name: Typecheck and build web application
         working-directory: ${{ env.PROJECT }}
         run: |
