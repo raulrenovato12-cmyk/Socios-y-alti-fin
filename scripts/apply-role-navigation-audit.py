@@ -51,6 +51,47 @@ else:
     source = "import { useEffect, useState } from 'react'\n" + source
 if "import { supabase } from './lib/supabase'" not in source:
     source = "import { supabase } from './lib/supabase'\n" + source
+if "import Usuarios from './pages/Usuarios'" not in source:
+    import_anchor = "import Respaldo from './pages/Respaldo'"
+    if import_anchor not in source:
+        raise SystemExit("Respaldo import anchor not found.")
+    source = source.replace(import_anchor, import_anchor + "\nimport Usuarios from './pages/Usuarios'", 1)
+
+# Normalize the Usuarios route so it can always be wrapped by the permission guard.
+source = re.sub(r'<Route\s+path="usuarios"\s+element=\{[\s\S]*?\}\s*/>', '', source)
+if "</Routes>" not in source:
+    raise SystemExit("Routes closing tag not found.")
+source = source.replace("</Routes>", '<Route path="usuarios" element={<Usuarios />} />\n      </Routes>', 1)
+
+if "function RoleRoute(" not in source:
+    guard = """function RoleRoute({ children, allow, permission }: {
+  children: React.ReactNode
+  allow: Array<'gerencia' | 'contraloria' | 'asesor'>
+  permission?: string
+}) {
+  const { usuario } = useAuth()
+  const [authorized, setAuthorized] = useState(!permission)
+  const [checking, setChecking] = useState(Boolean(permission))
+  useEffect(() => {
+    let active = true
+    if (!permission) { setAuthorized(true); setChecking(false); return }
+    setChecking(true)
+    supabase.rpc('has_app_permission', { p_permission_key: permission }).then(({ data, error }) => {
+      if (active) { setAuthorized(!error && data === true); setChecking(false) }
+    })
+    return () => { active = false }
+  }, [permission, usuario?.rol])
+  if (!usuario || !allow.includes(usuario.rol)) return <Navigate to="/" replace />
+  if (checking) return <div className="p-5 text-sm text-slate-500">Validando permisos…</div>
+  if (!authorized) return <Navigate to="/" replace />
+  return <>{children}</>
+}
+
+"""
+    private_anchor = "function PrivateRoute("
+    if private_anchor not in source:
+        raise SystemExit("PrivateRoute anchor not found.")
+    source = source.replace(private_anchor, guard + private_anchor, 1)
 
 routes = {
     "clientes": ("Clientes", ["gerencia", "contraloria", "asesor"], "clients.view"),
