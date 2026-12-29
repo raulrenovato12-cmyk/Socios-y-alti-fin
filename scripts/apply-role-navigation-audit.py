@@ -38,6 +38,12 @@ layout.write_text(ui, encoding="utf-8")
 # Enforce role-level route access in addition to the database's RLS policies.
 app = project / "src/App.tsx"
 source = app.read_text(encoding="utf-8")
+if "from 'react'" not in source:
+    source = "import { useEffect, useState } from 'react'\\n" + source
+elif "useEffect" not in source.split("from 'react'")[0]:
+    source = re.sub(r"import \\{([^}]+)\\} from 'react'", lambda m: "import { " + m.group(1).strip() + ", useEffect, useState } from 'react'", source, count=1)
+if "import { supabase } from './lib/supabase'" not in source:
+    source = "import { supabase } from './lib/supabase'\\n" + source
 if "import Usuarios from './pages/Usuarios'" not in source:
     import_anchor = "import Respaldo from './pages/Respaldo'"
     if import_anchor not in source:
@@ -53,12 +59,26 @@ if "function RoleRoute(" not in source:
     anchor = "function PrivateRoute("
     if anchor not in source:
         raise SystemExit("PrivateRoute anchor not found.")
-    guard = """function RoleRoute({ children, allow }: {
+    guard = """function RoleRoute({ children, allow, permission }: {
   children: React.ReactNode
   allow: Array<'gerencia' | 'contraloria' | 'asesor'>
+  permission?: string
 }) {
   const { usuario } = useAuth()
+  const [authorized, setAuthorized] = useState(!permission)
+  const [checking, setChecking] = useState(Boolean(permission))
+  useEffect(() => {
+    let active = true
+    if (!permission) { setAuthorized(true); setChecking(false); return }
+    setChecking(true)
+    supabase.rpc('has_app_permission', { p_permission_key: permission }).then(({ data, error }) => {
+      if (active) { setAuthorized(!error && data === true); setChecking(false) }
+    })
+    return () => { active = false }
+  }, [permission, usuario?.rol])
   if (!usuario || !allow.includes(usuario.rol)) return <Navigate to="/" replace />
+  if (checking) return <div className="p-5 text-sm text-slate-500">Validando permisos…</div>
+  if (!authorized) return <Navigate to="/" replace />
   return <>{children}</>
 }
 
@@ -66,27 +86,29 @@ if "function RoleRoute(" not in source:
     source = source.replace(anchor, guard + anchor, 1)
 
 routes = {
-    "clientes": ("Clientes", ["gerencia", "contraloria", "asesor"]),
-    "cotizador": ("Cotizador", ["gerencia", "asesor"]),
-    "cobranza": ("Cobranza", ["gerencia", "asesor"]),
-    "cierre": ("Cierre", ["gerencia", "contraloria", "asesor"]),
-    "perfil": ("Perfil", ["gerencia", "contraloria", "asesor"]),
-    "solicitud": ("Solicitud", ["gerencia", "asesor"]),
-    "autorizaciones": ("Autorizaciones", ["gerencia"]),
-    "gastos": ("Gastos", ["gerencia"]),
-    "auditoria": ("Auditoria", ["gerencia", "contraloria"]),
-    "respaldo": ("Respaldo", ["gerencia"]),
-    "usuarios": ("Usuarios", ["gerencia"]),
-    "nomina": ("Nomina", ["gerencia", "contraloria"]),
-    "tesoreria": ("Tesoreria", ["gerencia", "contraloria"]),
-    "contabilidad": ("Contabilidad", ["gerencia", "contraloria"]),
-    "riesgo": ("Riesgo", ["gerencia", "contraloria"]),
-    "analisis": ("Analisis", ["gerencia", "contraloria"]),
+    "/": ("Dashboard", ["gerencia", "contraloria", "asesor"], "dashboard.view"),
+    "clientes": ("Clientes", ["gerencia", "contraloria", "asesor"], "clients.view"),
+    "cotizador": ("Cotizador", ["gerencia", "asesor"], "credit.create"),
+    "cobranza": ("Cobranza", ["gerencia", "asesor"], "collection.register"),
+    "cierre": ("Cierre", ["gerencia", "contraloria", "asesor"], "cash_closings.view"),
+    "perfil": ("Perfil", ["gerencia", "contraloria", "asesor"], None),
+    "solicitud": ("Solicitud", ["gerencia", "asesor"], "credit.create"),
+    "autorizaciones": ("Autorizaciones", ["gerencia"], "credit.approve"),
+    "gastos": ("Gastos", ["gerencia"], "expenses.create"),
+    "auditoria": ("Auditoria", ["gerencia", "contraloria"], "audit.view"),
+    "respaldo": ("Respaldo", ["gerencia"], "backups.manage"),
+    "usuarios": ("Usuarios", ["gerencia"], "users.manage"),
+    "nomina": ("Nomina", ["gerencia", "contraloria"], "payroll.view"),
+    "tesoreria": ("Tesoreria", ["gerencia", "contraloria"], "treasury.view"),
+    "contabilidad": ("Contabilidad", ["gerencia", "contraloria"], "accounting.view"),
+    "riesgo": ("Riesgo", ["gerencia", "contraloria"], "risk.view"),
+    "analisis": ("Analisis", ["gerencia", "contraloria"], "analytics.view"),
 }
-for path, (component, roles) in routes.items():
+for path, (component, roles, permission) in routes.items():
     old = f'<Route path="{path}" element={{<{component} />}} />'
     allow = ", ".join("'" + role + "'" for role in roles)
-    new = f'<Route path="{path}" element={{<RoleRoute allow={{[{allow}]}}><{component} /></RoleRoute>}} />'
+    permission_prop = "" if permission is None else f' permission="{permission}"'
+    new = f'<Route path="{path}" element={{<RoleRoute allow={{[{allow}]}{permission_prop}><{component} /></RoleRoute>}} />'
     if new in source:
         continue
     if old not in source:
