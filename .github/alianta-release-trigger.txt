@@ -9,3 +9,4 @@ Retry after restoring user route and guard injection - 2026-12-28.
 Build after payroll release screen uses audited permission RPC - 2026-12-29.
 Build after making cash closing receipt photo optional - 2026-12-29.
 Build includes configurable WhatsApp collection contact lines - 2026-12-29.
+Fix collection and phone screen route registration - 2026-12-29.
