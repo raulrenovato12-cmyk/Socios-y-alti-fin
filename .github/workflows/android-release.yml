@@ -128,6 +128,8 @@ jobs:
 
       - name: Add configurable collection contact phone lines
         run: python3 "$GITHUB_WORKSPACE/scripts/add-collection-lines-settings.py"
+      - name: Add persistent notification center
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply-notification-center.py"
       - name: Verify collection screens are registered
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
