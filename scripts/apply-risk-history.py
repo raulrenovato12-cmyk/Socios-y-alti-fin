@@ -2,7 +2,7 @@ from pathlib import Path
 
 project = next(Path("extracted").rglob("package.json")).parent
 page = project / "src/pages/Riesgo.tsx"
-page.write_text(r'''import { useEffect, useMemo, useState } from 'react'
+page.write_text(r'''import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { formatMoney } from '../lib/utils'
