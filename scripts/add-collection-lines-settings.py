@@ -34,7 +34,7 @@ if 'path="lineas-cobranza"' not in s:
     idx = s.find(anchor)
     if idx < 0:
         raise SystemExit("Could not find the existing cierre route; refusing to leave phone settings route unregistered.")
-    route = '<Route path="lineas-cobranza" element={<LineasCobranza />} />\\n        '
+    route = '<Route path="lineas-cobranza" element={<LineasCobranza />} />\n        '
     s = s[:idx] + route + s[idx:]
 if 'path="lineas-cobranza"' not in s:
     raise SystemExit("Collection phone route registration failed.")
