@@ -53,7 +53,6 @@ if "import { supabase } from './lib/supabase'" not in source:
     source = "import { supabase } from './lib/supabase'\n" + source
 
 routes = {
-    "/": ("Dashboard", ["gerencia", "contraloria", "asesor"], "dashboard.view"),
     "clientes": ("Clientes", ["gerencia", "contraloria", "asesor"], "clients.view"),
     "cotizador": ("Cotizador", ["gerencia", "asesor"], "credit.create"),
     "cobranza": ("Cobranza", ["gerencia", "asesor"], "collection.register"),
