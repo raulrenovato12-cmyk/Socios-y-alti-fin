@@ -10,6 +10,7 @@ on:
       - 'scripts/apply-pendientes-semanales.py'
       - 'scripts/pendientes-semanales-page.tsx'
       - 'scripts/fix-profile-role-typecheck.py'
+      - 'scripts/fix-pendientes-installment-validation.py'
 
 permissions:
   contents: read
@@ -39,6 +40,7 @@ jobs:
           set -euo pipefail
           python3 scripts/apply-pendientes-semanales.py
           python3 scripts/fix-profile-role-typecheck.py
+          python3 scripts/fix-pendientes-installment-validation.py
       - name: Typecheck and build web application
         working-directory: ${{ env.PROJECT }}
         run: |
