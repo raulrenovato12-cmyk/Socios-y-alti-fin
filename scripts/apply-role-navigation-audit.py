@@ -75,7 +75,7 @@ for path, (component, roles, permission) in routes.items():
     old = f'<Route path="{path}" element={{<{component} />}} />'
     allow = ", ".join("'" + role + "'" for role in roles)
     permission_prop = "" if permission is None else f' permission="{permission}"'
-    new = f'<Route path="{path}" element={{<RoleRoute allow={{[{allow}]}{permission_prop}><{component} /></RoleRoute>}} />'
+    new = f'<Route path="{path}" element={{<RoleRoute allow={{[{allow}]}}{permission_prop}><{component} /></RoleRoute>}} />'
     if new in source:
         continue
     if old not in source:
