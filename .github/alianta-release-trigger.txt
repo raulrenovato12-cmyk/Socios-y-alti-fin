@@ -13,3 +13,4 @@ Fix collection and phone screen route registration - 2026-12-29.
 Route fix validation build - 2026-12-29T09:42.
 
 Build corrected collection routes for Atrasos and Teléfonos - 2026-12-29.
+Persistent notifications center and server-side 5pm collection alerts - 2026-12-29.
