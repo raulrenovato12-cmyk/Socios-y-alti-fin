@@ -70,6 +70,7 @@ jobs:
           python3 scripts/apply-individual-permissions-ui.py
           python3 scripts/apply-payment-corrections.py
           python3 scripts/apply-role-navigation-audit.py
+          python3 scripts/make-cash-closing-photo-optional.py
 
       - name: Apply production navigation and role fix
         working-directory: ${{ env.PROJECT_DIR }}
