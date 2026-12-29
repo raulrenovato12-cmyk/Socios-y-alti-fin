@@ -63,6 +63,7 @@ jobs:
           python3 scripts/apply-analysis-kpis.py
           python3 scripts/apply-client-profile-documents.py
           python3 scripts/apply-accounting-approval-fixes.py
+          python3 scripts/apply-role-navigation-audit.py
 
       - name: Apply production navigation and role fix
         working-directory: ${{ env.PROJECT_DIR }}
