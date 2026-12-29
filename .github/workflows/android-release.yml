@@ -62,6 +62,7 @@ jobs:
           python3 -m py_compile scripts/*.py
           python3 scripts/apply-treasury-module.py
           python3 scripts/apply-integral-modules.py
+          python3 scripts/apply-risk-history.py
           python3 scripts/apply-analysis-kpis.py
           python3 scripts/apply-client-profile-documents.py
           python3 scripts/apply-accounting-approval-fixes.py
