@@ -41,7 +41,7 @@ source = app.read_text(encoding="utf-8")
 if "from 'react'" not in source:
     source = "import { useEffect, useState } from 'react'\n" + source
 elif "useEffect" not in source.split("from 'react'")[0]:
-    source = re.sub(r"import \\{([^}]+)\\} from 'react'", lambda m: "import { " + m.group(1).strip() + ", useEffect, useState } from 'react'", source, count=1)
+    source = re.sub(r"import \{([^}]+)\} from 'react'", lambda m: "import { " + m.group(1).strip() + ", useEffect, useState } from 'react'", source, count=1)
 if "import { supabase } from './lib/supabase'" not in source:
     source = "import { supabase } from './lib/supabase'\n" + source
 if "import Usuarios from './pages/Usuarios'" not in source:
