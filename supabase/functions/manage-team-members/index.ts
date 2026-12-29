@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
       const role = String(body.role ?? "asesor");
       if (fullName.length < 3 || fullName.length > 100) return json({ error: "Captura un nombre de al menos 3 caracteres." }, 400);
       if (!phone) return json({ error: "Captura un teléfono mexicano de 10 dígitos." }, 400);
-      if (!["gerencia", "contraloria", "asesor"].includes(role)) return json({ error: "Rol no válido." }, 400);
+      if (!["gerencia", "contraloria", "asesor", "cobranza"].includes(role)) return json({ error: "Rol no válido." }, 400);
       const activationCode = makeCode();
       const { data, error } = await userClient.rpc("manage_team_members", {
         p_action: "create",
