@@ -27,9 +27,9 @@ export default function LineasCobranza(){
 
 app=p/'src/App.tsx';s=app.read_text(encoding='utf-8')
 if "import LineasCobranza" not in s:
-    s=s.replace("import SeguimientoCobranza from './pages/SeguimientoCobranza'", "import SeguimientoCobranza from './pages/SeguimientoCobranza'\\nimport LineasCobranza from './pages/LineasCobranza'")
+    s=s.replace("import SeguimientoCobranza from './pages/SeguimientoCobranza'", "import SeguimientoCobranza from './pages/SeguimientoCobranza'\nimport LineasCobranza from './pages/LineasCobranza'")
 if 'path="lineas-cobranza"' not in s:
-    s=s.replace('<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />','<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />\\n        <Route path="lineas-cobranza" element={<LineasCobranza />} />')
+    s=s.replace('<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />','<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />\n        <Route path="lineas-cobranza" element={<LineasCobranza />} />')
 app.write_text(s,encoding='utf-8')
 
 layout=p/'src/components/Layout.tsx';s=layout.read_text(encoding='utf-8')
@@ -37,17 +37,17 @@ needle="  { to: '/seguimiento-cobranza', icon: MessageCircle, label: 'Atrasos' }
 if "label: 'Teléfonos'" not in s:
     start=s.index('const navGerencia = [');end=s.index('const navContraloria = [',start)
     block=s[start:end]
-    block=block.replace(needle,needle+"\\n  { to: '/lineas-cobranza', icon: MessageCircle, label: 'Teléfonos' },")
+    block=block.replace(needle,needle+"\n  { to: '/lineas-cobranza', icon: MessageCircle, label: 'Teléfonos' },")
     s=s[:start]+block+s[end:]
 layout.write_text(s,encoding='utf-8')
 
 follow=p/'src/pages/SeguimientoCobranza.tsx';s=follow.read_text(encoding='utf-8')
 if 'collection_whatsapp_lines' not in s:
-    s=s.replace("type Row={", "type ContactLine={label:string;phone_e164:string}\\ntype Row={")
+    s=s.replace("type Row={", "type ContactLine={label:string;phone_e164:string}\ntype Row={")
     s=s.replace("const {usuario,isAsesor,carteraActiva}=useAuth();const [rows,setRows]=useState<Row[]>([]);", "const {usuario,isAsesor,carteraActiva}=useAuth();const [rows,setRows]=useState<Row[]>([]);const [contactLines,setContactLines]=useState<ContactLine[]>([]);")
     s=s.replace("async function load(){setBusy(true);setError('');try{", "async function load(){setBusy(true);setError('');try{const {data:contacts}=await supabase.from('collection_whatsapp_lines').select('label,phone_e164').eq('is_active',true).order('created_at');setContactLines((contacts??[]) as ContactLine[]);")
     old="const msg='Hola '+name+'. Te contactamos de ALIANTA Financiera para recordarte que tienes '+r.late.length+' pago(s) vencido(s), con '+r.days+' día(s) de atraso y un saldo vencido de '+formatMoney(r.amount)+'. Te pedimos apoyarnos regularizando tu pago. Si ya pagaste, compártenos tu comprobante. Gracias.';"
-    new="const contactText=contactLines.length?'\\\\n\\\\nLíneas de atención ALIANTA: '+contactLines.map(x=>x.label+': '+x.phone_e164).join(' | '):'';const msg='Hola '+name+'. Te contactamos de ALIANTA Financiera para recordarte que tienes '+r.late.length+' pago(s) vencido(s), con '+r.days+' día(s) de atraso y un saldo vencido de '+formatMoney(r.amount)+'. Te pedimos apoyarnos regularizando tu pago. Si ya pagaste, compártenos tu comprobante. Gracias.'+contactText;"
+    new="const contactText=contactLines.length?'\\\n\\\nLíneas de atención ALIANTA: '+contactLines.map(x=>x.label+': '+x.phone_e164).join(' | '):'';const msg='Hola '+name+'. Te contactamos de ALIANTA Financiera para recordarte que tienes '+r.late.length+' pago(s) vencido(s), con '+r.days+' día(s) de atraso y un saldo vencido de '+formatMoney(r.amount)+'. Te pedimos apoyarnos regularizando tu pago. Si ya pagaste, compártenos tu comprobante. Gracias.'+contactText;"
     s=s.replace(old,new)
 follow.write_text(s,encoding='utf-8')
 print('Installed multi-line collection contact settings.')
