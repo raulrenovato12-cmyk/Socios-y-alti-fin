@@ -6,7 +6,7 @@ s = path.read_text(encoding='utf-8')
 
 anchor = "const cash=(n:number)=>formatMoney(Number(n||0))"
 addition = """const cash=(n:number)=>formatMoney(Number(n||0))
-const safeHtml=(value:unknown)=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]||ch))
+const safeHtml=(value:unknown)=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')
 function printRecoveryDocument(title:string,content:string){
  const w=window.open('','_blank')
  if(!w){alert('Permite las ventanas emergentes para generar el documento.');return}
