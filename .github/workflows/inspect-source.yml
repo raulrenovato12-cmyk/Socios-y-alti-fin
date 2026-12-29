@@ -14,6 +14,7 @@ on:
       - 'scripts/fix-pendientes-route.py'
       - 'scripts/apply-pendientes-admin-import.py'
       - 'scripts/fix-pendientes-admin-import.py'
+      - 'scripts/apply-pendientes-agenda.py'
 
 permissions:
   contents: read
@@ -47,6 +48,7 @@ jobs:
           python3 scripts/fix-pendientes-route.py
           python3 scripts/apply-pendientes-admin-import.py
           python3 scripts/fix-pendientes-admin-import.py
+          python3 scripts/apply-pendientes-agenda.py
       - name: Typecheck and build web application
         working-directory: ${{ env.PROJECT }}
         run: |
