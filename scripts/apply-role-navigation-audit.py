@@ -28,7 +28,10 @@ if not import_match:
 icons = import_match.group(1)
 for icon in ["BookOpen", "ShieldAlert", "BarChart3", "UserCog"]:
     if re.search(r"\b" + icon + r"\b", icons) is None:
-        icons = icons.rstrip() + ",\n  " + icon
+        icons = icons.rstrip()
+        if icons.endswith(","):
+            icons = icons[:-1].rstrip()
+        icons = icons + ",\n  " + icon
 ui = ui[:import_match.start(1)] + icons + ui[import_match.end(1):]
 layout.write_text(ui, encoding="utf-8")
 
