@@ -8,7 +8,7 @@ import {Card,Button,Input,Spinner,EmptyState} from '../components/ui'
 import {supabase} from '../lib/supabase'
 import {useAuth} from '../contexts/AuthContext'
 type Line={id:string;label:string;phone_e164:string;is_active:boolean}
-function normalizePhone(value:string){let digits=value.replace(/\\D/g,'');if(digits.length===10)digits='52'+digits;if(digits.length===12&&digits.startsWith('52'))return '+'+digits;if(digits.length>=11&&digits.length<=15)return '+'+digits;return ''}
+function normalizePhone(value:string){let digits=value.replace(/\D/g,'');if(digits.length===10)digits='52'+digits;if(digits.length===12&&digits.startsWith('52'))return '+'+digits;if(digits.length>=11&&digits.length<=15)return '+'+digits;return ''}
 export default function LineasCobranza(){
  const {isGerencia,usuario}=useAuth();const [lines,setLines]=useState<Line[]>([]);const [label,setLabel]=useState('Línea de cobranza');const [phone,setPhone]=useState('');const [busy,setBusy]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState('');const [ok,setOk]=useState('')
  async function load(){setBusy(true);setError('');const {data,error}=await supabase.from('collection_whatsapp_lines').select('id,label,phone_e164,is_active').order('created_at',{ascending:true});if(error)setError(error.message);else setLines((data??[]) as Line[]);setBusy(false)}
