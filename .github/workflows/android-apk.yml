@@ -166,6 +166,13 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/apply-pendientes-agenda.py"
           python3 "$GITHUB_WORKSPACE/scripts/apply-pendientes-recovery-tools.py"
 
+      - name: Install team user administration and dedicated Cobranza role
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/apply-user-management.py"
+          python3 "$GITHUB_WORKSPACE/scripts/apply-individual-permissions-ui.py"
+          python3 "$GITHUB_WORKSPACE/scripts/apply-cobranza-department.py"
+
       - name: Preserve extracted app source for controlled review
         uses: actions/upload-artifact@v4
         with:
