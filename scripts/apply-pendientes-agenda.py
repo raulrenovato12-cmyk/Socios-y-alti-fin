@@ -6,7 +6,7 @@ s = s.replace('type Row={id:string;client_id:string;status:string;', 'type Row={
 s = s.replace("useState<'clientes'|'convenios'|'abonos'|'promesas'>('clientes')", "useState<'clientes'|'convenios'|'abonos'|'promesas'|'agenda'>('clientes')")
 s = s.replace(
  "type Row={id:string;client_id:string;status?:string;promised_on?:string;promised_amount?:number;agreed_total?:number;weekly_amount?:number;installments_count?:number;starts_on?:string}",
- "type Row={id:string;client_id:string;status:string;promised_on?:string;promised_amount?:number;agreed_total?:number;weekly_amount?:number;installments_count?:number;starts_on?:string;due_on?:string;amount?:number;scheduled_for?:string;completed_at?:string|null;outcome?:string;notes?:string;assigned_to?:string|null}"
+ "type Row={id:string;client_id:string;status?:string;promised_on?:string;promised_amount?:number;agreed_total?:number;weekly_amount?:number;installments_count?:number;starts_on?:string;due_on?:string;amount?:number;scheduled_for?:string;completed_at?:string|null;outcome?:string;notes?:string;assigned_to?:string|null}"
 )
 s = s.replace(
  "const [agreements,setAgreements]=useState<Row[]>([]),[payments,setPayments]=useState<any[]>([]),[promises,setPromises]=useState<Row[]>([])",
