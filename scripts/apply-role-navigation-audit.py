@@ -61,15 +61,15 @@ routes = {
     "perfil": ("Perfil", ["gerencia", "contraloria", "asesor"], None),
     "solicitud": ("Solicitud", ["gerencia", "asesor"], "credit.create"),
     "autorizaciones": ("Autorizaciones", ["gerencia"], "credit.approve"),
-    "gastos": ("Gastos", ["gerencia"], "expenses.create"),
-    "auditoria": ("Auditoria", ["gerencia", "contraloria"], "audit.view"),
+    "gastos": ("Gastos", ["gerencia", "contraloria", "asesor"], "expenses.create"),
+    "auditoria": ("Auditoria", ["gerencia", "contraloria", "asesor"], "audit.view"),
     "respaldo": ("Respaldo", ["gerencia"], "backups.manage"),
     "usuarios": ("Usuarios", ["gerencia"], "users.manage"),
-    "nomina": ("Nomina", ["gerencia", "contraloria"], "payroll.view"),
-    "tesoreria": ("Tesoreria", ["gerencia", "contraloria"], "treasury.view"),
-    "contabilidad": ("Contabilidad", ["gerencia", "contraloria"], "accounting.view"),
-    "riesgo": ("Riesgo", ["gerencia", "contraloria"], "risk.view"),
-    "analisis": ("Analisis", ["gerencia", "contraloria"], "analytics.view"),
+    "nomina": ("Nomina", ["gerencia", "contraloria", "asesor"], "payroll.view"),
+    "tesoreria": ("Tesoreria", ["gerencia", "contraloria", "asesor"], "treasury.view"),
+    "contabilidad": ("Contabilidad", ["gerencia", "contraloria", "asesor"], "accounting.view"),
+    "riesgo": ("Riesgo", ["gerencia", "contraloria", "asesor"], "risk.view"),
+    "analisis": ("Analisis", ["gerencia", "contraloria", "asesor"], "analytics.view"),
 }
 for path, (component, roles, permission) in routes.items():
     old = f'<Route path="{path}" element={{<{component} />}} />'
