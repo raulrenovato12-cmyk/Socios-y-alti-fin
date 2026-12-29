@@ -9,6 +9,7 @@ on:
       - 'ALIANTA-Financiera-Android.zip'
       - '.github/workflows/android-apk.yml'
       - 'scripts/**'
+      - 'supabase/migrations/**'
 
 permissions:
   contents: read
