@@ -39,13 +39,13 @@ if "import Usuarios from './pages/Usuarios'" not in source:
     import_anchor = "import Respaldo from './pages/Respaldo'"
     if import_anchor not in source:
         raise SystemExit("Respaldo import anchor not found.")
-    source = source.replace(import_anchor, import_anchor + "\\nimport Usuarios from './pages/Usuarios'", 1)
+    source = source.replace(import_anchor, import_anchor + "\nimport Usuarios from './pages/Usuarios'", 1)
 
 if '<Route path="usuarios" element={<Usuarios />} />' not in source:
     route_anchor = '<Route path="nomina" element={<Nomina />} />'
     if route_anchor not in source:
         raise SystemExit("Nomina route anchor not found.")
-    source = source.replace(route_anchor, '<Route path="usuarios" element={<Usuarios />} />\\n        ' + route_anchor, 1)
+    source = source.replace(route_anchor, '<Route path="usuarios" element={<Usuarios />} />\n        ' + route_anchor, 1)
 if "function RoleRoute(" not in source:
     anchor = "function PrivateRoute("
     if anchor not in source:
