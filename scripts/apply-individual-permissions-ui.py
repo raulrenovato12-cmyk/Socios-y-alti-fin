@@ -25,7 +25,7 @@ source = source.replace(
   const [permissionLoading, setPermissionLoading] = useState(false)
   const [permissionSaving, setPermissionSaving] = useState(false)"""
 )
-anchor = "  if (!isGerencia) return <div className=\\"p-5 text-sm text-red-700\\">Acceso exclusivo de Gerencia.</div>"
+anchor = '  if (!isGerencia) return <div className="p-5 text-sm text-red-700">Acceso exclusivo de Gerencia.</div>'
 methods = """  async function openPermissions(member: TeamMember) {
     if (member.role === 'gerencia') return
     if (expandedId === member.id) { setExpandedId(null); setPermissionData(null); return }
