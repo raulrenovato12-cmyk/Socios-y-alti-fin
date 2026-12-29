@@ -16,5 +16,9 @@ start=s.index('const navGerencia = [');end=s.index('const navContraloria = [',st
 if "{ to: '/usuarios'" not in block:
  block=block.replace("  { to: '/pendientes', icon: ListChecks, label: 'Pendientes' },","  { to: '/pendientes', icon: ListChecks, label: 'Pendientes' },\n  { to: '/usuarios', icon: UserPlus, label: 'Usuarios' },")
  s=s[:start]+block+s[end:]
+# Keep the Users shortcut exclusively in Gerencia navigation.
+start=s.index('const navAsesor = [');end=s.index('const navGerencia = [',start)
+advisor=s[start:end].replace("  { to: '/usuarios', icon: UserPlus, label: 'Usuarios' },\n","")
+s=s[:start]+advisor+s[end:]
 layout.write_text(s)
 print('Completed Cobranza/Usuarios routes and Gerencia-only navigation.')
