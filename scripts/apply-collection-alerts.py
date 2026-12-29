@@ -69,11 +69,12 @@ if "import SeguimientoCobranza" not in s:s=s.replace("import Cobranza from './pa
 s=s.replace("<Layout />","<><OperationalAlerts /><Layout /></>",1)
 if 'path="seguimiento-cobranza"' not in s:
     import re
-    match = re.search(r'(<Route\\s+path=["\\']cierre["\\'])', s)
-    if not match:
+    anchor = '<Route path="cierre"'
+    idx = s.find(anchor)
+    if idx < 0:
         raise SystemExit("Could not find the existing cierre route; refusing to leave collection route unregistered.")
     route = '<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />\\n        '
-    s = s[:match.start()] + route + s[match.start():]
+    s = s[:idx] + route + s[idx:]
 if 'path="seguimiento-cobranza"' not in s:
     raise SystemExit("Seguimiento de cobranza route registration failed.")
 app.write_text(s,encoding="utf-8")
