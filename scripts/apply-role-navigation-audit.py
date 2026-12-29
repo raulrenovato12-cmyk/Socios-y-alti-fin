@@ -38,52 +38,19 @@ layout.write_text(ui, encoding="utf-8")
 # Enforce role-level route access in addition to the database's RLS policies.
 app = project / "src/App.tsx"
 source = app.read_text(encoding="utf-8")
-if "from 'react'" not in source:
+react_import = re.search(r"import\s+\{([^}]+)\}\s+from 'react'", source)
+if react_import:
+    names = [name.strip() for name in react_import.group(1).split(",") if name.strip()]
+    for required in ("useEffect", "useState"):
+        if required not in names:
+            names.append(required)
+    source = source[:react_import.start(1)] + ", ".join(names) + source[react_import.end(1):]
+elif "from 'react'" not in source:
     source = "import { useEffect, useState } from 'react'\n" + source
-elif "useEffect" not in source.split("from 'react'")[0]:
-    source = re.sub(r"import \{([^}]+)\} from 'react'", lambda m: "import { " + m.group(1).strip() + ", useEffect, useState } from 'react'", source, count=1)
+else:
+    source = "import { useEffect, useState } from 'react'\n" + source
 if "import { supabase } from './lib/supabase'" not in source:
     source = "import { supabase } from './lib/supabase'\n" + source
-if "import Usuarios from './pages/Usuarios'" not in source:
-    import_anchor = "import Respaldo from './pages/Respaldo'"
-    if import_anchor not in source:
-        raise SystemExit("Respaldo import anchor not found.")
-    source = source.replace(import_anchor, import_anchor + "\nimport Usuarios from './pages/Usuarios'", 1)
-
-if '<Route path="usuarios" element={<Usuarios />} />' not in source:
-    route_anchor = '<Route path="nomina" element={<Nomina />} />'
-    if route_anchor not in source:
-        raise SystemExit("Nomina route anchor not found.")
-    source = source.replace(route_anchor, '<Route path="usuarios" element={<Usuarios />} />\n        ' + route_anchor, 1)
-if "function RoleRoute(" not in source:
-    anchor = "function PrivateRoute("
-    if anchor not in source:
-        raise SystemExit("PrivateRoute anchor not found.")
-    guard = """function RoleRoute({ children, allow, permission }: {
-  children: React.ReactNode
-  allow: Array<'gerencia' | 'contraloria' | 'asesor'>
-  permission?: string
-}) {
-  const { usuario } = useAuth()
-  const [authorized, setAuthorized] = useState(!permission)
-  const [checking, setChecking] = useState(Boolean(permission))
-  useEffect(() => {
-    let active = true
-    if (!permission) { setAuthorized(true); setChecking(false); return }
-    setChecking(true)
-    supabase.rpc('has_app_permission', { p_permission_key: permission }).then(({ data, error }) => {
-      if (active) { setAuthorized(!error && data === true); setChecking(false) }
-    })
-    return () => { active = false }
-  }, [permission, usuario?.rol])
-  if (!usuario || !allow.includes(usuario.rol)) return <Navigate to="/" replace />
-  if (checking) return <div className="p-5 text-sm text-slate-500">Validando permisos…</div>
-  if (!authorized) return <Navigate to="/" replace />
-  return <>{children}</>
-}
-
-"""
-    source = source.replace(anchor, guard + anchor, 1)
 
 routes = {
     "/": ("Dashboard", ["gerencia", "contraloria", "asesor"], "dashboard.view"),
