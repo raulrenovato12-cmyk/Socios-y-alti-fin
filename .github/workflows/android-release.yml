@@ -1,4 +1,5 @@
 name: ALIANTA Android Production APK
+# Rebuild after payroll review permissions and RLS hardening.
 
 on:
   workflow_dispatch:
