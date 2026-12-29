@@ -12,8 +12,8 @@ source = source.replace(
 )
 source = source.replace(
     "type TeamMember = {",
-    """type PermissionItem = { key: string; module: string; label: string; description: string; allowed_roles: Array<'gerencia'|'contraloria'|'asesor'>; sensitive: boolean; default_enabled: boolean }
-type PermissionPayload = { role: 'gerencia'|'contraloria'|'asesor'; permissions: Record<string, boolean>; catalog: PermissionItem[] }
+    """type PermissionItem = { key: string; module: string; label: string; description: string; allowed_roles: Array<'gerencia'|'contraloria'|'asesor'|'cobranza'>; sensitive: boolean; default_enabled: boolean }
+type PermissionPayload = { role: 'gerencia'|'contraloria'|'asesor'|'cobranza'; permissions: Record<string, boolean>; catalog: PermissionItem[] }
 type TeamMember = {"""
 )
 source = source.replace(
