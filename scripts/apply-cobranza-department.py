@@ -59,6 +59,31 @@ export default function CobranzaCampo(){
 }
 ''',encoding='utf-8')
 
+weekly=project/'src/pages/CobranzaPendientes.tsx'
+weekly.write_text(r'''import {useEffect,useMemo,useState} from 'react'
+import {MapPin,Phone,RefreshCw,ClipboardCheck} from 'lucide-react'
+import {Card,Button,Badge,Spinner,EmptyState} from '../components/ui'
+import {formatMoney} from '../lib/utils'
+import {supabase} from '../lib/supabase'
+import {useAuth} from '../contexts/AuthContext'
+type Account={id:string;client_id:string;reference:string|null;original_amount:number;current_balance:number;overdue_amount:number;mora_since:string|null;status:string}
+type Client={id:string;full_name:string;phone:string|null;alternate_phone:string|null;address:string|null}
+export default function CobranzaPendientes(){
+ const {usuario}=useAuth();const [rows,setRows]=useState<Array<{account:Account;client:Client}>>([]);const [busy,setBusy]=useState(true);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [saving,setSaving]=useState<string|null>(null)
+ async function load(){setBusy(true);setError('');try{const {data:accounts,error:ae}=await supabase.from('weekly_recovery_accounts').select('id,client_id,reference,original_amount,current_balance,overdue_amount,mora_since,status').gt('overdue_amount',0).not('mora_since','is',null);if(ae)throw ae
+ const ids=(accounts??[]).map(a=>a.client_id);if(!ids.length){setRows([]);return}const {data:clients,error:ce}=await supabase.from('weekly_recovery_clients').select('id,full_name,phone,alternate_phone,address').in('id',ids);if(ce)throw ce
+ setRows((accounts??[]).flatMap(account=>{const client=(clients??[]).find(c=>c.id===account.client_id) as Client|undefined;return client?[{account:account as Account,client}]:[]}))}catch(e){setError(e instanceof Error?e.message:'No se pudo cargar Pendientes Semanales.')}finally{setBusy(false)}}
+ useEffect(()=>{void load()},[usuario?.id]);const total=useMemo(()=>rows.reduce((n,r)=>n+Number(r.account.overdue_amount),0),[rows])
+ async function visit(row:{account:Account;client:Client}){const notes=window.prompt('Notas de la visita (opcional):','Visita de cobranza');if(notes===null)return;setSaving(row.account.id);setError('');setNotice('');try{const {error:e}=await supabase.from('weekly_recovery_visits').insert({client_id:row.client.id,account_id:row.account.id,scheduled_for:new Date().toISOString(),completed_at:new Date().toISOString(),outcome:'contactado',notes:notes.trim(),assigned_to:usuario?.id,created_by:usuario?.id});if(e)throw e;setNotice('Visita registrada en Pendientes Semanales.')}catch(e){setError(e instanceof Error?e.message:'No se pudo registrar la visita.')}finally{setSaving(null)}}
+ return <div className="px-4 py-5 space-y-4"><div className="flex justify-between items-center"><div><h1 className="text-xl font-bold text-[#0B1F3A]">Pendientes Semanales · Cobranza</h1><p className="text-sm text-slate-500">Cuentas vencidas de esta cartera</p></div><Button size="sm" variant="secondary" onClick={()=>void load()}><RefreshCw size={15}/></Button></div>
+ <div className="grid grid-cols-2 gap-3"><Card className="p-3"><p className="text-xs text-slate-500">Cuentas en mora</p><p className="text-2xl font-bold text-red-700">{rows.length}</p></Card><Card className="p-3"><p className="text-xs text-slate-500">Adeudo vencido</p><p className="text-xl font-bold">{formatMoney(total)}</p></Card></div>
+ {error&&<p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+ {busy?<Spinner/>:!rows.length?<EmptyState title="Sin cuentas vencidas" description="No hay adeudos vencidos registrados en esta cartera."/>:<div className="space-y-3">{rows.map(r=><Card key={r.account.id} className="p-4 space-y-3"><div className="flex justify-between"><div><b>{r.client.full_name}</b><p className="text-xs text-slate-500">Pendientes Semanales · {r.account.reference??'Cuenta sin referencia'}</p></div><Badge color="red">En mora</Badge></div><div className="flex justify-between text-sm"><span>Adeudo vencido</span><b className="text-red-700">{formatMoney(Number(r.account.overdue_amount))}</b></div><p className="text-xs text-slate-500">Mora desde: {r.account.mora_since??'—'} · Saldo actual: {formatMoney(Number(r.account.current_balance))}</p>
+ {r.client.address&&<a className="flex gap-2 text-sm text-blue-700 underline" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.client.address)}><MapPin size={16}/>{r.client.address}</a>}{(r.client.phone||r.client.alternate_phone)&&<a className="flex gap-2 text-sm text-blue-700" href={'tel:'+(r.client.phone||r.client.alternate_phone)}><Phone size={15}/>{r.client.phone||r.client.alternate_phone}</a>}
+ <Button size="sm" variant="gold" className="w-full" disabled={saving===r.account.id} onClick={()=>void visit(r)}><ClipboardCheck size={14}/>Registrar visita</Button></Card>)}</div>}</div>
+}
+''',encoding='utf-8')
+
 app=project/'src/App.tsx';s=app.read_text()
 s=s.replace("import Cobranza from './pages/Cobranza'","import Cobranza from './pages/Cobranza'\nimport CobranzaCampo from './pages/CobranzaCampo'")
 s=s.replace('<Route path="cobranza" element={<Cobranza />} />','<Route path="cobranza" element={<Cobranza />} />\n        <Route path="campo-cobranza" element={<CobranzaCampo />} />')
@@ -72,7 +97,7 @@ if '  UserPlus,' not in s:s=s.replace('  MapPin,','  MapPin,\n  UserPlus,')
 s=s.replace('    isContraloria,','    isContraloria,\n    isCobranza,')
 if 'const navCobranza = [' not in s:s=s.replace('const navContraloria = [',"""const navCobranza = [
   { to: '/', icon: LayoutDashboard, label: 'Inicio' },
-  { to: '/campo-cobranza', icon: MapPin, label: 'Cartera vencida' },
+  { to: '/campo-cobranza', icon: MapPin, label: 'Carteras ALIANTA / Socios Más' },\n  { to: '/campo-cobranza-pendientes', icon: ClipboardCheck, label: 'Pendientes Semanales' },
   { to: '/perfil', icon: User, label: 'Mi perfil' },
 ]
 
