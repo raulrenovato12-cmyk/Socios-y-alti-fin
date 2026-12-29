@@ -26,7 +26,7 @@ import_match = re.search(r"import \{([\s\S]*?)\} from 'lucide-react'", ui)
 if not import_match:
     raise SystemExit("lucide-react import not found.")
 icons = import_match.group(1)
-for icon in ["BookOpen", "ShieldAlert", "BarChart3"]:
+for icon in ["BookOpen", "ShieldAlert", "BarChart3", "UserCog"]:
     if re.search(r"\b" + icon + r"\b", icons) is None:
         icons = icons.rstrip() + ",\n  " + icon
 ui = ui[:import_match.start(1)] + icons + ui[import_match.end(1):]
@@ -35,6 +35,17 @@ layout.write_text(ui, encoding="utf-8")
 # Enforce role-level route access in addition to the database's RLS policies.
 app = project / "src/App.tsx"
 source = app.read_text(encoding="utf-8")
+if "import Usuarios from './pages/Usuarios'" not in source:
+    import_anchor = "import Respaldo from './pages/Respaldo'"
+    if import_anchor not in source:
+        raise SystemExit("Respaldo import anchor not found.")
+    source = source.replace(import_anchor, import_anchor + "\\nimport Usuarios from './pages/Usuarios'", 1)
+
+if '<Route path="usuarios" element={<Usuarios />} />' not in source:
+    route_anchor = '<Route path="nomina" element={<Nomina />} />'
+    if route_anchor not in source:
+        raise SystemExit("Nomina route anchor not found.")
+    source = source.replace(route_anchor, '<Route path="usuarios" element={<Usuarios />} />\\n        ' + route_anchor, 1)
 if "function RoleRoute(" not in source:
     anchor = "function PrivateRoute("
     if anchor not in source:
@@ -62,6 +73,7 @@ routes = {
     "gastos": ("Gastos", ["gerencia"]),
     "auditoria": ("Auditoria", ["gerencia", "contraloria"]),
     "respaldo": ("Respaldo", ["gerencia"]),
+    "usuarios": ("Usuarios", ["gerencia"]),
     "nomina": ("Nomina", ["gerencia", "contraloria"]),
     "tesoreria": ("Tesoreria", ["gerencia", "contraloria"]),
     "contabilidad": ("Contabilidad", ["gerencia", "contraloria"]),
