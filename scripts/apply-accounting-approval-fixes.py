@@ -25,7 +25,7 @@ if "async function release(" not in source:
     source = source.replace(anchor, release + anchor)
 if "Liberar nómina" not in source:
     anchor = "{p.status==='submitted'&&<button onClick={()=>void status(p.id,'approved')} className=\"rounded bg-slate-100 px-3 py-1 text-xs\">Aprobar</button>}"
-    addition = anchor + "{isContraloria&&p.status==='submitted'&&<button disabled={saving} onClick={()=>void release(p.id)} className=\"rounded bg-[#0B1F3A] px-3 py-1 text-xs text-white\">Liberar nómina</button>}"
+    addition = anchor + "{(isContraloria||isGerencia)&&p.status==='submitted'&&<button disabled={saving} onClick={()=>void release(p.id)} className=\"rounded bg-[#0B1F3A] px-3 py-1 text-xs text-white\">Liberar nómina</button>}"
     if anchor not in source:
         raise SystemExit("Submitted payroll action anchor not found.")
     source = source.replace(anchor, addition)
