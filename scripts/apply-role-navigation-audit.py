@@ -95,13 +95,13 @@ if "function RoleRoute(" not in source:
 
 routes = {
     "clientes": ("Clientes", ["gerencia", "contraloria", "asesor"], "clients.view"),
-    "cotizador": ("Cotizador", ["gerencia", "asesor"], "credit.create"),
-    "cobranza": ("Cobranza", ["gerencia", "asesor"], "collection.register"),
+    "cotizador": ("Cotizador", ["gerencia", "contraloria", "asesor"], "credit.view"),
+    "cobranza": ("Cobranza", ["gerencia", "contraloria", "asesor"], "collection.view"),
     "cierre": ("Cierre", ["gerencia", "contraloria", "asesor"], "cash_closings.view"),
     "perfil": ("Perfil", ["gerencia", "contraloria", "asesor"], None),
     "solicitud": ("Solicitud", ["gerencia", "asesor"], "credit.create"),
     "autorizaciones": ("Autorizaciones", ["gerencia"], "credit.approve"),
-    "gastos": ("Gastos", ["gerencia", "contraloria", "asesor"], "expenses.create"),
+    "gastos": ("Gastos", ["gerencia", "contraloria", "asesor"], "expenses.view"),
     "auditoria": ("Auditoria", ["gerencia", "contraloria", "asesor"], "audit.view"),
     "respaldo": ("Respaldo", ["gerencia"], "backups.manage"),
     "usuarios": ("Usuarios", ["gerencia"], "users.manage"),
