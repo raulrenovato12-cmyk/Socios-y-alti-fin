@@ -4,6 +4,16 @@ project = next(Path('extracted').rglob('package.json')).parent
 path = project / 'src/pages/PendientesSemanales.tsx'
 s = path.read_text(encoding='utf-8')
 
+# Load the complete agreement terms used by the printable agreement.
+s = s.replace(
+    "type Row={id:string;client_id:string;status?:string;",
+    "type Row={id:string;client_id:string;base_balance?:number;discount_amount?:number;status?:string;"
+)
+s = s.replace(
+    "select('id,client_id,status,agreed_total,weekly_amount,installments_count,starts_on')",
+    "select('id,client_id,status,base_balance,discount_amount,agreed_total,weekly_amount,installments_count,starts_on')"
+)
+
 anchor = "const cash=(n:number)=>formatMoney(Number(n||0))"
 addition = """const cash=(n:number)=>formatMoney(Number(n||0))
 const safeHtml=(value:unknown)=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')
