@@ -151,6 +151,9 @@ jobs:
       - name: Install collection follow-up and operational alerts
         run: python3 "$GITHUB_WORKSPACE/scripts/apply-collection-alerts.py"
 
+      - name: Add configurable collection contact phone lines
+        run: python3 "$GITHUB_WORKSPACE/scripts/add-collection-lines-settings.py"
+
       - name: Preserve extracted app source for controlled review
         uses: actions/upload-artifact@v4
         with:
