@@ -72,6 +72,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           path = Path("src/pages/Perfil.tsx")
           source = path.read_text()
           old = "usuario?.rol === 'Asesor'"
