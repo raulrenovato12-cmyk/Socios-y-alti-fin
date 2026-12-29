@@ -31,7 +31,7 @@ const portfolioLabel:Record<string,string>={alianta_nueva:'ALIANTA',socios_mas:'
 export default function CobranzaCampo(){
  const {usuario}=useAuth();const [rows,setRows]=useState<Row[]>([]);const [busy,setBusy]=useState(true);const [saving,setSaving]=useState<string|null>(null);const [error,setError]=useState('');const [notice,setNotice]=useState('')
  async function load(){setBusy(true);setError('');try{
-  const {data:loans,error:le}=await supabase.from('loans').select('id,client_id,portfolio_id,status').eq('status','active');if(le)throw le
+  const {data:loans,error:le}=await supabase.from('loans').select('id,client_id,portfolio_id,status').eq('status','active').neq('portfolio_id','pendientes_semanales');if(le)throw le
   const ls=(loans??[]) as Loan[];if(!ls.length){setRows([]);return}
   const ids=ls.map(x=>x.client_id),lids=ls.map(x=>x.id)
   const [{data:cs,error:ce},{data:is,error:ie},{data:vs,error:ve}]=await Promise.all([
@@ -48,7 +48,7 @@ export default function CobranzaCampo(){
  useEffect(()=>{void load()},[usuario?.id]);const total=useMemo(()=>rows.reduce((n,r)=>n+r.amount,0),[rows])
  async function visit(r:Row,outcome:'contactado'|'no_localizado'|'promesa_pago'){const note=window.prompt('Notas de la visita (opcional):',outcome);if(note===null)return;setSaving(r.loan.id);setError('');setNotice('')
   try{const {error:e}=await supabase.from('collection_field_visits').insert({client_id:r.client.id,loan_id:r.loan.id,portfolio_id:r.loan.portfolio_id,outcome,notes:note.trim()});if(e)throw e;setNotice('Visita registrada en el expediente.');await load()}catch(e){setError(e instanceof Error?e.message:'No se pudo registrar la visita.')}finally{setSaving(null)}}
- return <div className="px-4 py-5 space-y-4"><div className="flex justify-between items-center"><div><h1 className="text-xl font-bold text-[#0B1F3A]">Cobranza de campo</h1><p className="text-sm text-slate-500">Carteras vencidas · visitas y seguimiento</p></div><Button size="sm" variant="secondary" onClick={()=>void load()}><RefreshCw size={15}/></Button></div>
+ return <div className="px-4 py-5 space-y-4"><div className="flex justify-between items-center"><div><h1 className="text-xl font-bold text-[#0B1F3A]">Cobranza diaria · ALIANTA</h1><p className="text-sm text-slate-500">ALIANTA y cartera histórica Socios Más · visitas y seguimiento</p></div><Button size="sm" variant="secondary" onClick={()=>void load()}><RefreshCw size={15}/></Button></div>
  <div className="grid grid-cols-2 gap-3"><Card className="p-3"><p className="text-xs text-slate-500">Cuentas en mora</p><p className="text-2xl font-bold text-red-700">{rows.length}</p></Card><Card className="p-3"><p className="text-xs text-slate-500">Saldo vencido</p><p className="text-xl font-bold">{formatMoney(total)}</p></Card></div>
  {error&&<p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
  {busy?<Spinner/>:!rows.length?<EmptyState title="Sin cuentas vencidas" description="No hay cuotas vencidas pendientes en las carteras visibles."/>:<div className="space-y-3">{rows.map(r=><Card key={r.loan.id} className="p-4 space-y-3"><div className="flex justify-between gap-2"><div><b>{r.client.full_name}</b><p className="text-xs text-slate-500">{portfolioLabel[r.loan.portfolio_id]??r.loan.portfolio_id} · {r.late.length} cuota(s) · {r.days} día(s) de atraso</p></div><Badge color="red">En mora</Badge></div><div className="flex justify-between text-sm"><span>Saldo vencido</span><b className="text-red-700">{formatMoney(r.amount)}</b></div><p className="text-xs text-slate-500">Vencimiento más antiguo: {r.late[0].due_on}</p>
@@ -97,7 +97,7 @@ if '  UserPlus,' not in s:s=s.replace('  MapPin,','  MapPin,\n  UserPlus,')
 s=s.replace('    isContraloria,','    isContraloria,\n    isCobranza,')
 if 'const navCobranza = [' not in s:s=s.replace('const navContraloria = [',"""const navCobranza = [
   { to: '/', icon: LayoutDashboard, label: 'Inicio' },
-  { to: '/campo-cobranza', icon: MapPin, label: 'Carteras ALIANTA / Socios Más' },\n  { to: '/campo-cobranza-pendientes', icon: ClipboardCheck, label: 'Pendientes Semanales' },
+  { to: '/campo-cobranza', icon: MapPin, label: 'Cobranza diaria · ALIANTA' },\n  { to: '/campo-cobranza-pendientes', icon: ClipboardCheck, label: 'Cobranza semanal' },
   { to: '/perfil', icon: User, label: 'Mi perfil' },
 ]
 
