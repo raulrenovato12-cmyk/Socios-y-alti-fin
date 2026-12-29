@@ -30,11 +30,12 @@ if "import LineasCobranza" not in s:
     s=s.replace("import SeguimientoCobranza from './pages/SeguimientoCobranza'", "import SeguimientoCobranza from './pages/SeguimientoCobranza'\nimport LineasCobranza from './pages/LineasCobranza'")
 if 'path="lineas-cobranza"' not in s:
     import re
-    match = re.search(r'(<Route\\s+path=["\\']cierre["\\'])', s)
-    if not match:
+    anchor = '<Route path="cierre"'
+    idx = s.find(anchor)
+    if idx < 0:
         raise SystemExit("Could not find the existing cierre route; refusing to leave phone settings route unregistered.")
     route = '<Route path="lineas-cobranza" element={<LineasCobranza />} />\\n        '
-    s = s[:match.start()] + route + s[match.start():]
+    s = s[:idx] + route + s[idx:]
 if 'path="lineas-cobranza"' not in s:
     raise SystemExit("Collection phone route registration failed.")
 app.write_text(s,encoding='utf-8')
