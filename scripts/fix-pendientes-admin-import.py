@@ -16,7 +16,8 @@ if "const [advisors,setAdvisors]" not in s:
     anchor = "const [show,setShow]=useState(false),[formMode,setFormMode]=useState<'client'|'account'>('client')"
     if anchor not in s:
         raise SystemExit('Could not locate Pendientes form state for advisor/import controls.')
-    s = s.replace(anchor, anchor + chr(10) + " const [advisors,setAdvisors]=useState<{auth_user_id:string;full_name:string}[]>([])\\n const [importFile,setImportFile]=useState<File|null>(null),[importRows,setImportRows]=useState<any[]>([]),[importErrors,setImportErrors]=useState<string[]>([]),[importAdvisor,setImportAdvisor]=useState(''),[importing,setImporting]=useState(false)")
+    states = " const [advisors,setAdvisors]=useState<{auth_user_id:string;full_name:string}[]>([])" + chr(10) + " const [importFile,setImportFile]=useState<File|null>(null),[importRows,setImportRows]=useState<any[]>([]),[importErrors,setImportErrors]=useState<string[]>([]),[importAdvisor,setImportAdvisor]=useState(''),[importing,setImporting]=useState(false)"
+    s = s.replace(anchor, anchor + chr(10) + states)
 if "const [c,a,g,p,pr,tm]" not in s:
     raise SystemExit('Advisor query result tuple is missing.')
 if "from('team_members').select('auth_user_id,full_name,role,active')" not in s:
