@@ -1,2 +1,3 @@
 ALIANTA production APK build trigger. This file contains no credentials or application data.
 Build retry after signing secret correction on 2026-12-23.
+Individual permissions UI integration build request - 2026-12-28.
