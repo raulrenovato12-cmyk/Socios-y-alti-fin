@@ -67,7 +67,15 @@ export default function OperationalAlerts(){
 app=p/"src/App.tsx";s=app.read_text(encoding="utf-8")
 if "import SeguimientoCobranza" not in s:s=s.replace("import Cobranza from './pages/Cobranza'","import Cobranza from './pages/Cobranza'\nimport SeguimientoCobranza from './pages/SeguimientoCobranza'\nimport OperationalAlerts from './components/OperationalAlerts'")
 s=s.replace("<Layout />","<><OperationalAlerts /><Layout /></>",1)
-if 'path="seguimiento-cobranza"' not in s:s=s.replace('<Route path="cobranza" element={<Cobranza />} />','<Route path="cobranza" element={<Cobranza />} />\n        <Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />')
+if 'path="seguimiento-cobranza"' not in s:
+    import re
+    match = re.search(r'(<Route\\s+path=["\\']cierre["\\'])', s)
+    if not match:
+        raise SystemExit("Could not find the existing cierre route; refusing to leave collection route unregistered.")
+    route = '<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />\\n        '
+    s = s[:match.start()] + route + s[match.start():]
+if 'path="seguimiento-cobranza"' not in s:
+    raise SystemExit("Seguimiento de cobranza route registration failed.")
 app.write_text(s,encoding="utf-8")
 layout=p/"src/components/Layout.tsx";s=layout.read_text(encoding="utf-8")
 s=s.replace("{ to: '/cobranza', icon: Banknote, label: 'Cobranza' },","{ to: '/cobranza', icon: Banknote, label: 'Cobranza' },\n  { to: '/seguimiento-cobranza', icon: MessageCircle, label: 'Atrasos' },")
