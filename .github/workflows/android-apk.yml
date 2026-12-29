@@ -164,6 +164,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/apply-pendientes-admin-import.py"
           python3 "$GITHUB_WORKSPACE/scripts/fix-pendientes-admin-import.py"
           python3 "$GITHUB_WORKSPACE/scripts/apply-pendientes-agenda.py"
+          python3 "$GITHUB_WORKSPACE/scripts/apply-pendientes-recovery-tools.py"
 
       - name: Preserve extracted app source for controlled review
         uses: actions/upload-artifact@v4
