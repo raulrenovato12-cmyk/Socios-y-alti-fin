@@ -73,7 +73,7 @@ if 'path="seguimiento-cobranza"' not in s:
     idx = s.find(anchor)
     if idx < 0:
         raise SystemExit("Could not find the existing cierre route; refusing to leave collection route unregistered.")
-    route = '<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />\\n        '
+    route = '<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />\n        '
     s = s[:idx] + route + s[idx:]
 if 'path="seguimiento-cobranza"' not in s:
     raise SystemExit("Seguimiento de cobranza route registration failed.")
