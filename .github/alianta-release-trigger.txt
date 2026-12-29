@@ -3,3 +3,4 @@ Build retry after signing secret correction on 2026-12-23.
 Individual permissions UI integration build request - 2026-12-28.
 Retry after correcting route-permission patch syntax - 2026-12-28.
 Retry after permission route syntax and delegation matrix updates - 2026-12-28.
+Retry after preserving the existing dashboard route - 2026-12-28.
