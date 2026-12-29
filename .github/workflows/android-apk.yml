@@ -154,6 +154,17 @@ jobs:
       - name: Add configurable collection contact phone lines
         run: python3 "$GITHUB_WORKSPACE/scripts/add-collection-lines-settings.py"
 
+      - name: Integrate Pendientes Semanales portfolio
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/apply-pendientes-semanales.py"
+          python3 "$GITHUB_WORKSPACE/scripts/fix-profile-role-typecheck.py"
+          python3 "$GITHUB_WORKSPACE/scripts/fix-pendientes-installment-validation.py"
+          python3 "$GITHUB_WORKSPACE/scripts/fix-pendientes-route.py"
+          python3 "$GITHUB_WORKSPACE/scripts/apply-pendientes-admin-import.py"
+          python3 "$GITHUB_WORKSPACE/scripts/fix-pendientes-admin-import.py"
+          python3 "$GITHUB_WORKSPACE/scripts/apply-pendientes-agenda.py"
+
       - name: Preserve extracted app source for controlled review
         uses: actions/upload-artifact@v4
         with:
