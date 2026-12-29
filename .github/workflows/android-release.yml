@@ -84,15 +84,6 @@ jobs:
 
           layout = Path("src/components/Layout.tsx")
           ui = layout.read_text()
-          import_start = ui.find("import {")
-          import_end = ui.find("} from 'lucide-react'", import_start)
-          if import_start < 0 or import_end < 0:
-              raise SystemExit("lucide-react import not found for user administration.")
-          icon_import = ui[import_start:import_end].rstrip()
-          if "UserCog" not in icon_import:
-              if icon_import.endswith(","):
-                  icon_import = icon_import[:-1]
-              ui = ui[:import_start] + icon_import + ", UserCog " + ui[import_end:]
           start = ui.index("const navGerencia = [")
           end = ui.index("const navContraloria = [", start)
           gerencia = """const navGerencia = [
