@@ -46,6 +46,7 @@ export default function Tesoreria() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [expandedDay, setExpandedDay] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -141,12 +142,22 @@ export default function Tesoreria() {
       {loading ? <div className="py-12 text-center text-sm text-slate-500">Cargando historial…</div> : <>
         <section className="space-y-2">
           <h2 className="font-semibold text-[#0B1F3A] flex items-center gap-2"><CalendarDays size={18}/> Cobranza por día</h2>
-          {groupedDays.length === 0 ? <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">No hay cuotas reconstruidas para esta cartera o búsqueda.</div> : groupedDays.map(day => (
-            <div key={day.date} className="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-3">
-              <div><p className="font-semibold text-sm text-[#0B1F3A]">{dateLabel(day.date)}</p><p className="text-xs text-slate-500">{day.count} cuotas</p></div>
-              <p className="font-bold text-[#0B1F3A]">{formatMoney(day.amount)}</p>
-            </div>
-          ))}
+          {groupedDays.length === 0 ? <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">No hay cuotas reconstruidas para esta cartera o búsqueda.</div> : groupedDays.map(day => {
+            const isOpen = expandedDay === day.date
+            const dayRows = filtered.filter(row => row.effective_date === day.date).sort((a,b) => a.loan.client.full_name.localeCompare(b.loan.client.full_name, 'es'))
+            return <article key={day.date} className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <button onClick={() => setExpandedDay(isOpen ? null : day.date)} aria-expanded={isOpen} className="w-full p-3 flex items-center justify-between gap-3 text-left">
+                <div><p className="font-semibold text-sm text-[#0B1F3A]">{dateLabel(day.date)}</p><p className="text-xs text-slate-500">{day.count} cuotas · Toca para ver el detalle</p></div>
+                <div className="text-right"><p className="font-bold text-[#0B1F3A]">{formatMoney(day.amount)}</p>{isOpen ? <ChevronUp size={17} className="ml-auto text-slate-500"/> : <ChevronDown size={17} className="ml-auto text-slate-500"/>}</div>
+              </button>
+              {isOpen && <div className="border-t border-slate-100 p-3 space-y-2">
+                {dayRows.map(item => <div key={item.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
+                  <div className="min-w-0"><p className="font-medium text-xs text-[#0B1F3A]">{item.loan.client.full_name}</p><p className="text-[11px] text-slate-500">{item.loan.client.phone || 'Sin teléfono'} · Crédito {item.loan.id.slice(0,8)}</p><p className="text-[10px] text-amber-700">Historial reconstruido · no es recibo verificado</p></div>
+                  <p className="font-semibold text-xs text-[#0B1F3A] shrink-0">{formatMoney(Number(item.amount))}</p>
+                </div>)}
+              </div>}
+            </article>
+          })}
         </section>
 
         <section className="space-y-2">
