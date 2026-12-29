@@ -29,7 +29,14 @@ app=p/'src/App.tsx';s=app.read_text(encoding='utf-8')
 if "import LineasCobranza" not in s:
     s=s.replace("import SeguimientoCobranza from './pages/SeguimientoCobranza'", "import SeguimientoCobranza from './pages/SeguimientoCobranza'\nimport LineasCobranza from './pages/LineasCobranza'")
 if 'path="lineas-cobranza"' not in s:
-    s=s.replace('<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />','<Route path="seguimiento-cobranza" element={<SeguimientoCobranza />} />\n        <Route path="lineas-cobranza" element={<LineasCobranza />} />')
+    import re
+    match = re.search(r'(<Route\\s+path=["\\']cierre["\\'])', s)
+    if not match:
+        raise SystemExit("Could not find the existing cierre route; refusing to leave phone settings route unregistered.")
+    route = '<Route path="lineas-cobranza" element={<LineasCobranza />} />\\n        '
+    s = s[:match.start()] + route + s[match.start():]
+if 'path="lineas-cobranza"' not in s:
+    raise SystemExit("Collection phone route registration failed.")
 app.write_text(s,encoding='utf-8')
 
 layout=p/'src/components/Layout.tsx';s=layout.read_text(encoding='utf-8')
