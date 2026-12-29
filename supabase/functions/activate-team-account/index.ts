@@ -30,21 +30,40 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
-    const { data: invite } = await admin.from("team_member_invites")
-      .select("id,team_member_id")
-      .eq("activation_hash", await hash(activationCode))
-      .is("used_at", null)
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle();
-    if (!invite) return json({ error: "Número o código de activación incorrecto o vencido." }, 401);
-
     const { data: member, error: memberError } = await admin.from("team_members")
       .select("id,full_name,role,active,auth_user_id,phone_e164,email")
-      .eq("id", invite.team_member_id).maybeSingle();
-    if (memberError || !member) return json({ error: "La invitación no corresponde a un usuario válido." }, 401);
-    if (normalizePhone(member.phone_e164 ?? "") !== phone) return json({ error: "Número o código de activación incorrecto." }, 401);
+      .eq("phone_e164", `+52${phone}`).maybeSingle();
+    if (memberError || !member) return json({ error: "Número o código de activación incorrecto." }, 401);
     if (!member.active) return json({ error: "El usuario no está habilitado en ALIANTA." }, 403);
     if (member.auth_user_id) return json({ error: "Esta cuenta ya fue activada. Inicia sesión." }, 409);
+
+    const now = new Date().toISOString();
+    const { data: invite } = await admin.from("team_member_invites")
+      .select("id,activation_hash,attempt_count,expires_at")
+      .eq("team_member_id", member.id)
+      .is("used_at", null)
+      .is("locked_at", null)
+      .gt("expires_at", now)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!invite) return json({ error: "No hay una invitación vigente. Solicita a Gerencia un nuevo código." }, 401);
+
+    const submittedHash = await hash(activationCode);
+    if (submittedHash !== invite.activation_hash) {
+      const attempts = Number(invite.attempt_count ?? 0) + 1;
+      const update: Record<string, unknown> = { attempt_count: attempts };
+      if (attempts >= 5) {
+        update.locked_at = now;
+        update.used_at = now;
+      }
+      await admin.from("team_member_invites").update(update).eq("id", invite.id);
+      return json({
+        error: attempts >= 5
+          ? "La invitación quedó bloqueada por demasiados intentos. Solicita un nuevo código a Gerencia."
+          : "Número o código de activación incorrecto.",
+      }, 401);
+    }
 
     const email = member.email || `usuario+${phone}@alianta.mx`;
     const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -74,8 +93,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "La cuenta quedó bloqueada para revisión porque no se pudo crear el perfil de acceso." }, 500);
     }
 
-    await admin.from("team_member_invites").update({ used_at: new Date().toISOString() })
-      .eq("id", invite.id).is("used_at", null);
+    await admin.from("team_member_invites").update({ used_at: now }).eq("id", invite.id);
     return json({ success: true, message: "Cuenta activada. Ya puedes iniciar sesión con tu teléfono y contraseña." }, 201);
   } catch {
     return json({ error: "Solicitud inválida." }, 400);
