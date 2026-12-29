@@ -111,6 +111,8 @@ jobs:
           python3 scripts/apply-pendientes-semanales.py
           python3 scripts/fix-pendientes-installment-validation.py
           python3 scripts/fix-pendientes-route.py
+          python3 scripts/apply-pendientes-admin-import.py
+          python3 scripts/fix-pendientes-admin-import.py
 
       - name: Set up Node and Java
         uses: actions/setup-node@v4
