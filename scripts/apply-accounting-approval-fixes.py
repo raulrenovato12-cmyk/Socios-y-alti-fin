@@ -29,6 +29,28 @@ if "Liberar nómina" not in source:
     if anchor not in source:
         raise SystemExit("Submitted payroll action anchor not found.")
     source = source.replace(anchor, addition)
+# Contraloría may release a submitted payroll, but only Gerencia may create,
+# edit, submit, approve or mark payroll as paid.
+source = source.replace(
+    "{isGerencia&&<div className=\"flex flex-wrap gap-2\">",
+    "{(isGerencia||isContraloria)&&<div className=\"flex flex-wrap gap-2\">",
+    1
+)
+source = source.replace(
+    "{p.status==='draft'&&<button",
+    "{isGerencia&&p.status==='draft'&&<button",
+    1
+)
+source = source.replace(
+    "{p.status==='submitted'&&<button",
+    "{isGerencia&&p.status==='submitted'&&<button",
+    1
+)
+source = source.replace(
+    "{p.status==='approved'&&<button",
+    "{isGerencia&&p.status==='approved'&&<button",
+    1
+)
 nomina.write_text(source, encoding="utf-8")
 
 # Make the cash/protection split explicit in accounting without treating protected funds as operating profit.
