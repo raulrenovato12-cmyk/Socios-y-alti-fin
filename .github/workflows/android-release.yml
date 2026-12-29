@@ -122,6 +122,10 @@ jobs:
           layout.write_text(ui)
           PY
 
+
+      - name: Install collection follow-up and operational alerts
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply-collection-alerts.py"
+
       - name: Set up Node and Java
         uses: actions/setup-node@v4
         with:
