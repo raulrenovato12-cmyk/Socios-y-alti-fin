@@ -1,2 +1,48 @@
+name: Inspect ALIANTA source archive (controlled review)
 
-# Trigger controlled source inspection for the Pendientes Semanales integration.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/backup-import-validation-2026-12-14
+    paths:
+      - '.github/workflows/inspect-source.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout work branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/backup-import-validation-2026-12-14
+      - name: Extract source archive
+        run: |
+          set -euo pipefail
+          test -f ALIANTA-Financiera-Android.zip
+          mkdir -p extracted
+          unzip -q ALIANTA-Financiera-Android.zip -d extracted
+          PROJECT="$(find extracted -name package.json -printf '%h\n' | head -n 1)"
+          test -n "$PROJECT"
+          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
+          echo "## Extracted project: $PROJECT" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Source inventory" >> "$GITHUB_STEP_SUMMARY"
+          find "$PROJECT/src" -maxdepth 3 -type f | sort | head -n 250 >> "$GITHUB_STEP_SUMMARY"
+      - name: Inspect integration points
+        run: |
+          set -euo pipefail
+          for file in src/App.tsx src/components/Layout.tsx src/contexts/AuthContext.tsx src/lib/supabase.ts package.json; do
+            if [ -f "$PROJECT/$file" ]; then
+              echo "### $file" >> "$GITHUB_STEP_SUMMARY"
+              sed -n '1,260p' "$PROJECT/$file" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - name: Upload extracted source for controlled integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALIANTA-source-extracted-review
+          path: extracted/
+          retention-days: 7
