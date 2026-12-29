@@ -105,6 +105,13 @@ jobs:
           layout.write_text(ui)
           PY
 
+      - name: Integrate Pendientes Semanales
+        run: |
+          set -euo pipefail
+          python3 scripts/apply-pendientes-semanales.py
+          python3 scripts/fix-pendientes-installment-validation.py
+          python3 scripts/fix-pendientes-route.py
+
       - name: Set up Node and Java
         uses: actions/setup-node@v4
         with:
