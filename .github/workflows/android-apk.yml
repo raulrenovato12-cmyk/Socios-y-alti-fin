@@ -173,6 +173,7 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/apply-individual-permissions-ui.py"
           python3 "$GITHUB_WORKSPACE/scripts/apply-cobranza-department.py"
           python3 "$GITHUB_WORKSPACE/scripts/fix-cobranza-department-routes.py"
+          python3 "$GITHUB_WORKSPACE/scripts/apply-cobranza-activity-kpis.py"
 
       - name: Preserve extracted app source for controlled review
         uses: actions/upload-artifact@v4
