@@ -162,7 +162,7 @@ jobs:
 
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
-          version_code = int(os.environ["GITHUB_RUN_NUMBER"])
+          version_code = 100 + int(os.environ["GITHUB_RUN_NUMBER"])
           source, code_count = re.subn(
               r"(?m)^(\s*versionCode\s*(?:=\s*)?)\d+",
               lambda m: m.group(1) + str(version_code),
