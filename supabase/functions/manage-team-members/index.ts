@@ -20,9 +20,10 @@ async function hashCode(value: string) {
   return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 function makeCode() {
-  const bytes = new Uint32Array(1);
+  const bytes = new Uint32Array(2);
   crypto.getRandomValues(bytes);
-  return String(bytes[0] % 1_000_000_000).padStart(9, "0");
+  const value = (BigInt(bytes[0]) << 32n) | BigInt(bytes[1]);
+  return (value % 1_000_000_000_000n).toString().padStart(12, "0");
 }
 function expiry() {
   return new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
