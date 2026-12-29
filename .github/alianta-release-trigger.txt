@@ -6,3 +6,4 @@ Retry after permission route syntax and delegation matrix updates - 2026-12-28.
 Retry after preserving the existing dashboard route - 2026-12-28.
 Retry after making route wrapping tolerant of existing route formatting - 2026-12-28.
 Retry after restoring user route and guard injection - 2026-12-28.
+Build after payroll release screen uses audited permission RPC - 2026-12-29.
