@@ -63,6 +63,7 @@ jobs:
           python3 scripts/apply-analysis-kpis.py
           python3 scripts/apply-client-profile-documents.py
           python3 scripts/apply-accounting-approval-fixes.py
+          python3 scripts/apply-user-management.py
           python3 scripts/apply-role-navigation-audit.py
 
       - name: Apply production navigation and role fix
@@ -82,6 +83,13 @@ jobs:
 
           layout = Path("src/components/Layout.tsx")
           ui = layout.read_text()
+          import_match = re.search(r"import \\{([\\s\\S]*?)\\} from 'lucide-react'", ui)
+          if not import_match:
+              raise SystemExit("lucide-react import not found for user administration.")
+          icon_names = import_match.group(1)
+          if "UserCog" not in icon_names:
+              icon_names = icon_names.rstrip() + ",\\n  UserCog"
+              ui = ui[:import_match.start(1)] + icon_names + ui[import_match.end(1):]
           start = ui.index("const navGerencia = [")
           end = ui.index("const navContraloria = [", start)
           gerencia = """const navGerencia = [
@@ -95,6 +103,7 @@ jobs:
             { to: '/gastos', icon: Calculator, label: 'Gastos' },
             { to: '/auditoria', icon: Shield, label: 'Auditoría' },
             { to: '/respaldo', icon: Shield, label: 'Respaldos' },
+            { to: '/usuarios', icon: UserCog, label: 'Usuarios' },
             { to: '/nomina', icon: User, label: 'Nómina' },
             { to: '/tesoreria', icon: Banknote, label: 'Tesorería' },
             { to: '/contabilidad', icon: BookOpen, label: 'Contabilidad' },
