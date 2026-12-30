@@ -71,6 +71,9 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Project directory: $PROJECT_DIR"
 
+      - name: Apply permanent tariff options and $80 per $1,000 tariff
+        run: python3 "$GITHUB_WORKSPACE/scripts/apply-permanent-80-rate.py"
+
       - name: Install Treasury module
         run: python3 "$GITHUB_WORKSPACE/scripts/apply-treasury-module.py"
 
