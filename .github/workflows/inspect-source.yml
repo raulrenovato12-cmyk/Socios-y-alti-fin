@@ -71,3 +71,5 @@ jobs:
           name: ALIANTA-source-extracted-review
           path: extracted/
           retention-days: 7
+
+# Controlled source-inspection rerun for the permanent 80-per-1000 tariff integration.
