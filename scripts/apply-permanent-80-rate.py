@@ -80,3 +80,40 @@ s = s.replace("{[5000,6000,7000,8000,9000,10000].map(n=><option key={n} value={n
 s = s.replace('<label className="block text-sm font-medium">Plazo<select value={term} onChange={e=>setTerm(e.target.value as \'23\'|\'29\')} className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3"><option value="29">29 días hábiles · $60 por mil</option><option value="23">23 días hábiles · $76 por mil</option></select></label>', '<label className="block text-sm font-medium">Tarifa<select value={rate} onChange={e=>{const v=e.target.value as typeof rate;setRate(v);setTerm(v===\'76\'?\'23\':\'29\');if(v!==\'80\'&&Number(principal)<5000)setPrincipal(\'5000\')}} className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3"><option value="60">29 días hábiles · $60 por mil</option><option value="57">29 días hábiles · $57 por mil</option><option value="55">29 días hábiles · $55 por mil</option><option value="50">29 días hábiles · $50 por mil</option><option value="76">23 días hábiles · $76 por mil</option><option value="80">29 días hábiles · $80 por mil (desde $1,000)</option></select></label>')
 p.write_text(s)
 print('Tarifa $80/mil y selector completo instalados.')
+
+
+# Also allow Gerencia/Asesor to record the actual date the loan was delivered.
+# The database trigger uses loans.opened_on to generate the installment calendar;
+# created_at remains the independent capture/audit timestamp.
+p = root / 'src/pages/Solicitud.tsx'
+s = p.read_text()
+old = "const [first,setFirst]=useState('');const [loading,setLoading]=useState(true)"
+new = "const [openedOn,setOpenedOn]=useState(()=>new Date().toLocaleDateString('en-CA'));const [first,setFirst]=useState('');const [loading,setLoading]=useState(true)"
+if old in s:
+    s = s.replace(old, new, 1)
+elif "const [openedOn,setOpenedOn]" not in s:
+    raise SystemExit('No se encontró el estado de fecha en Solicitud.tsx')
+
+old = "const today=new Date().toLocaleDateString('en-CA');const selectedRate=Number(rate);"
+new = "const selectedRate=Number(rate);"
+if old in s:
+    s = s.replace(old, new, 1)
+elif "const selectedRate=Number(rate);" not in s:
+    raise SystemExit('No se encontró el cálculo de tarifa en Solicitud.tsx')
+
+old = "protection_agreed:quote.fondo_total,opened_on:today,first_payment_on:first||null"
+new = "protection_agreed:quote.fondo_total,opened_on:openedOn,first_payment_on:first||null"
+if old in s:
+    s = s.replace(old, new, 1)
+elif "opened_on:openedOn" not in s:
+    raise SystemExit('No se encontró opened_on en Solicitud.tsx')
+
+needle = '<Input label="Primera fecha de pago (opcional)" type="date" value={first} onChange={e=>setFirst(e.target.value)}/>'
+insert = '<label className="block text-sm font-medium">Fecha real de otorgamiento del crédito<input required type="date" max={new Date().toLocaleDateString(\'en-CA\')} value={openedOn} onChange={e=>setOpenedOn(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3"/><span className="mt-1 block text-xs font-normal text-slate-500">Puedes registrar una fecha anterior si el dinero se entregó días antes de capturarlo. La fecha de captura queda registrada por separado.</span></label><Input label="Primera fecha de pago (opcional)" type="date" value={first} onChange={e=>setFirst(e.target.value)}/>'
+if needle in s:
+    s = s.replace(needle, insert, 1)
+elif "Fecha real de otorgamiento del crédito" not in s:
+    raise SystemExit('No se encontró el control de primera fecha de pago')
+
+p.write_text(s)
+print('Fecha real de otorgamiento editable integrada en Solicitud.tsx')
