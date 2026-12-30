@@ -4,6 +4,11 @@ name: ALIANTA Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - work/backup-import-validation-2026-12-14
+    paths:
+      - '.ci/trigger-alianta-build'
   push:
     paths:
       - 'ALIANTA-Financiera-Android.zip'
