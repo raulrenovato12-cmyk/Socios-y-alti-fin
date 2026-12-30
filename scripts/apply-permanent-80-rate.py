@@ -1,7 +1,18 @@
 from pathlib import Path
+import os
 import re
 
-root = next(Path('extracted').rglob('package.json')).parent
+project_dir = os.environ.get('PROJECT_DIR')
+if project_dir:
+    root = Path(project_dir)
+else:
+    packages = list(Path('extracted').rglob('package.json'))
+    if not packages:
+        raise SystemExit('No se encontró package.json dentro de extracted; se cancela para evitar editar la carpeta equivocada.')
+    root = packages[0].parent
+if not (root / 'src/lib/utils.ts').is_file():
+    raise SystemExit(f'Proyecto ALIANTA no válido: falta src/lib/utils.ts en {root}')
+
 utils = root / 'src/lib/utils.ts'
 source = utils.read_text()
 pattern = r"export function cotizarCreditoAlianta\([\s\S]*?\n}\n\nexport function generarFolio"
