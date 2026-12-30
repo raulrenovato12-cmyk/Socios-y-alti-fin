@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 
-root = Path(__file__).resolve().parents[1]
+root = next(Path('extracted').rglob('package.json')).parent
 utils = root / 'src/lib/utils.ts'
 source = utils.read_text()
 pattern = r"export function cotizarCreditoAlianta\([\s\S]*?\n}\n\nexport function generarFolio"
